@@ -3,7 +3,8 @@ package com.luoxq.ann;
 import java.io.Serializable;
 
 /**
- * 神经网络接口定义。定义一个神经网络所具备的基本操作。
+ * 定义神经网络的公共接口，供训练和预测代码统一调用单个网络或组合网络。
+ * 调用方可以查询各层维数、设置学习率，并根据目标输出或后续网络传回的误差训练网络。
  * <p>
  * Created by luoxq on 2017/5/18.
  */
@@ -48,6 +49,11 @@ public interface NeuralNetwork extends Serializable {
     int getInputSize();
 
     int getOutputSize();
+
+    /**
+     * @return 从输入层到输出层的各层维数。修改返回的数组不会影响网络。
+     */
+    int[] getShape();
 
     String toJson();
 }

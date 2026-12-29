@@ -1,109 +1,126 @@
 package com.luoxq.ann.app;
 
 import com.luoxq.ann.DataRecord;
-import com.luoxq.ann.SigmoidNeuralNetwork;
 import com.luoxq.ann.Math;
+import com.luoxq.ann.SigmoidNeuralNetwork;
 
-import java.awt.*;
-import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.Random;
 
-/**
- * Created by luoxq on 2017/4/22.
- */
+/** 从固定的训练集和测试集加载字体特征，用 Sigmoid 全连接网络识别可打印 ASCII 字符。 */
 public class FontRecognizer {
-    private static int WIDTH = 50;
-    private static int HEIGHT = 50;
-    private DataRecord[] data;
-    int[] shape = {WIDTH * HEIGHT, 50, 20, 95};
-    SigmoidNeuralNetwork nn = new SigmoidNeuralNetwork(shape);
-
-    public int test(boolean print) {
-        StringBuilder sb = new StringBuilder();
-        int correct = 0;
-        for (DataRecord d : data) {
-            int maxIndex = Math.maxIndex(nn.feedforward(d.input));
-            if (maxIndex == d.maxIndex) {
-                correct++;
-                d.correct = true;
-            } else {
-                d.correct = false;
-                if (print) {
-                    sb.append((char) (d.maxIndex + 32)).append("->").append((char) (maxIndex + 32)).append("\t");
-                }
-            }
-        }
-        if (print) {
-            System.out.println(sb);
-        }
-        return correct;
-    }
-
-    public double train(int epoches) {
-        System.out.println("Shape: " + Arrays.toString(shape));
-        System.out.println("DataRecord Size: " + data.length);
-        double rate = 2.0;
-        nn.setLearningRate(rate);
-        System.out.println("Rate:" + rate);
-        if (data == null || data.length == 0) {
-            return 0;
-        }
-        double correct = test(false) * 1.0 / data.length;
-        System.out.println("Initial correct rate:" + correct);
-        long time = System.currentTimeMillis();
-        for (int i = 0; i < epoches; i++) {
-            Math.shuffle(data);
-            for (DataRecord d : data) {
-                if (!d.correct)
-                    nn.train(d.input, d.output);
-            }
-
-            double c = test(false) * 1.0 / data.length;
-            if (c != correct) {
-                correct = c;
-                System.out.println(i + ",\t" + (System.currentTimeMillis() - time) / 1000 + ",\t" + correct);
-                if (c > 0.95) {
-                    test(true);
-                }
-            }
-        }
-        return correct;
-    }
-
-    public DataRecord[] getData() {
-        return data;
-    }
+    private static final double RATE = 0.5;
+    private final SigmoidNeuralNetwork nn = new SigmoidNeuralNetwork(GlyphFeatures.INPUTS, 192, FontDataset.CLASSES);
+    private final double[] mean = new double[GlyphFeatures.INPUTS];
+    private final Random random = new Random(42);
+    private int trainedEpochs;
+    private FontDataset training;
+    private FontDataset testSet;
 
     public void loadData() {
-        List<DataRecord> data = new ArrayList<DataRecord>();
-        Font[] allFonts = GraphicsEnvironment.getLocalGraphicsEnvironment().getAllFonts();
-        final int limit = allFonts.length;
-        for (int f = 0; f < 1; f++) {
-            Font font = allFonts[f];
-            for (char c = 32; c < 127; c++) {
-                BufferedImage img = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_BYTE_GRAY);
-                Graphics2D g = (Graphics2D) img.getGraphics();
-                g.setFont(new Font(null, 0, HEIGHT / 2));
-                g.drawString(c + "", 1, HEIGHT * 2 / 3);
-                double[] d = new double[HEIGHT * WIDTH];
-                for (int x = 0; x < WIDTH; x++) {
-                    for (int y = 0; y < HEIGHT; y++) {
-                        d[WIDTH * y + x] = img.getRGB(x, y) & 0xff;
-                    }
+        try {
+            FontDataset train = FontDataset.load(FontDataset.TRAIN);
+            FontDataset test = FontDataset.load(FontDataset.TEST);
+            for (String family : train.families) {
+                if (family.equalsIgnoreCase(test.families[0])) {
+                    throw new IOException("Test font family found in training set: " + family);
                 }
-                DataRecord record = new DataRecord();
-                record.input = d;
-                record.label = Character.toString(c);
-                record.output = new double[95];
-                record.output[c - 32] = 1;
-                record.maxIndex = c - 32;
-                data.add(record);
             }
+            training = train;
+            testSet = test;
+            // 只从训练集估计均值，保留文件中的原始特征供其他实验使用。
+            Arrays.fill(mean, 0);
+            for (DataRecord d : training.samples) {
+                for (int i = 0; i < mean.length; i++) {
+                    mean[i] += d.input[i] / training.samples.length;
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot load font features", e);
         }
-        this.data = data.toArray(new DataRecord[data.size()]);
+        System.out.printf("Training fonts: %d | Training samples: %d | Test font: %s | Test samples: %d%n",
+                training.families.length, training.samples.length, getTestFamily(), testSet.samples.length);
     }
 
+    public String getTestFamily() {
+        return testSet.families[0];
+    }
 
+    public String getTrainingFamily(int fontIndex) {
+        return training.families[fontIndex];
+    }
+
+    /** 返回处理后的训练特征，每个样本包含 176 个输入值。 */
+    public DataRecord[] getData() {
+        return training.samples;
+    }
+
+    public DataRecord[] getTestData() {
+        return testSet.samples;
+    }
+
+    /** 返回留出字体上预测正确的字符数。 */
+    public int test(boolean print) {
+        return evaluate(testSet.samples, print);
+    }
+
+    private int evaluate(DataRecord[] data, boolean print) {
+        int correct = 0;
+        for (DataRecord d : data) {
+            int prediction = Math.maxIndex(nn.feedforward(Math.sub(d.input, mean)));
+            d.correct = prediction == d.maxIndex;
+            if (d.correct) {
+                correct++;
+            } else if (print) {
+                System.out.printf("'%s' -> '%c'%n", d.label, 32 + prediction);
+            }
+        }
+        return correct;
+    }
+
+    /** 只打乱训练索引，保留原始样本与字体、特征的对应关系。返回最后一轮的测试准确率。 */
+    public double train(int epochs) {
+        if (training == null) {
+            throw new IllegalStateException("Call loadData() before training");
+        }
+        System.out.printf("SigmoidNeuralNetwork %s | Initial learning rate %s | Training samples %d | Test samples %d%n",
+                Arrays.toString(nn.getShape()), RATE, training.samples.length, testSet.samples.length);
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < training.samples.length; i++) {
+            order.add(i);
+        }
+        double accuracy = report("Before training");
+        for (int epoch = 1; epoch <= epochs; epoch++) {
+            long start = System.nanoTime();
+            Collections.shuffle(order, random);
+            nn.setLearningRate(RATE / (1 + 0.15 * trainedEpochs));
+            for (int i : order) {
+                DataRecord d = training.samples[i];
+                double[] input = Math.sub(d.input, mean);
+                if (Math.maxIndex(nn.feedforward(input)) != d.maxIndex) {
+                    nn.train(input, d.output);
+                }
+            }
+            trainedEpochs++;
+            double seconds = (System.nanoTime() - start) / 1_000_000_000.0;
+            accuracy = report(String.format(Locale.ROOT, "Epoch %d/%d (%.3f s)", epoch, epochs, seconds));
+        }
+        return accuracy;
+    }
+
+    private double report(String stage) {
+        int trainingCorrect = evaluate(training.samples, false);
+        int testCorrect = test(false);
+        double accuracy = (double) testCorrect / testSet.samples.length;
+        System.out.printf(Locale.ROOT, "%s | Train %6.2f%% (%d/%d) | Test %6.2f%% (%d/%d)%n",
+                stage, 100.0 * trainingCorrect / training.samples.length, trainingCorrect, training.samples.length,
+                100.0 * accuracy, testCorrect, testSet.samples.length);
+        return accuracy;
+    }
 }

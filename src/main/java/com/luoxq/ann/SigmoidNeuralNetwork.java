@@ -5,6 +5,10 @@ import java.util.Arrays;
 
 import static com.luoxq.ann.Math.*;
 
+/**
+ * 使用 Sigmoid 激活函数的全连接前馈网络。
+ * 各层的神经元数量由输入层到输出层依次指定。训练时通过反向传播调整各层的权重和偏置。
+ */
 public class SigmoidNeuralNetwork implements NeuralNetwork {
 
     private static final long serialVersionUID = 1578550361939502383L;
@@ -24,7 +28,7 @@ public class SigmoidNeuralNetwork implements NeuralNetwork {
     }
 
     public SigmoidNeuralNetwork(int... shape) {
-        this.shape = shape;
+        this.shape = shape.clone();
         this.inputSize = shape[0];
         this.outputSize = shape[shape.length - 1];
         layers = shape.length;
@@ -36,19 +40,23 @@ public class SigmoidNeuralNetwork implements NeuralNetwork {
         zs = new double[layers][];
         xs = new double[layers][];
         for (int i = 1; i < layers; i++) {
-            weights[i] = new double[this.shape[i]][this.shape[i - 1]];
-            bias[i] = new double[this.shape[i]];
+            int fanIn = this.shape[i - 1];
+            int fanOut = this.shape[i];
+            weights[i] = new double[fanOut][fanIn];
+            bias[i] = new double[fanOut];
+            // Xavier 正态初始化，权重方差为 2 / (fanIn + fanOut)，偏置保持为零。
+            double stdDev = java.lang.Math.sqrt(2.0 / (fanIn + fanOut));
+            for (double[] row : weights[i]) {
+                for (int j = 0; j < fanIn; j++) {
+                    row[j] = rand.nextGaussian() * stdDev;
+                }
+            }
         }
-        fillRandom(weights);
-        fillRandom(bias);
     }
 
-    /**
-     * @return 神经网络的形状。数组的长度'[].length'是神经网络测层数。每个元素的值'[i]'代表第i层的神经元数量。
-     * [0]代表输入层（输入向量）的维数; [length-1]代表输入层（输出向量）的维数。
-     */
+    @Override
     public int[] getShape() {
-        return shape;
+        return shape == null ? new int[0] : shape.clone();
     }
 
     public int getLayers(){

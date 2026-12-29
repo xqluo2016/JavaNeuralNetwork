@@ -3,12 +3,8 @@ package com.luoxq.ann;
 import java.util.Random;
 
 /**
- * 单个线性神经元。
- * <p>
- * 这个神经元的函数是:
- * f(x) = w*x + b
- * <p>
- * 也就是二维坐标系中的一条直线。
+ * 用单个神经元拟合一元线性函数 {@code f(x) = w * x + b}。
+ * 训练时根据每个样本的预测误差调整权重 {@code w} 和偏置 {@code b}。
  */
 public class SingleLinearNeuron {
 

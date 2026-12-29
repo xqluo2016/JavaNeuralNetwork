@@ -2,45 +2,17 @@ package com.luoxq.ann.app;
 
 import com.luoxq.ann.DataRecord;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 import java.io.DataInputStream;
-import java.io.File;
 import java.util.Random;
 import java.util.zip.GZIPInputStream;
 
 /**
+ * 读取压缩的 MNIST 手写数字图像和标签，将像素值归一化到 0 至 1，
+ * 并将数字标签转换为十维独热向量。训练集和测试集可分别按范围取样。
+ * <p>
  * Created by luoxq on 17/4/15.
  */
 public class Mnist {
-
-    public static void main(String... args) throws Exception {
-        Mnist mnist = new Mnist();
-        mnist.load();
-        System.out.println("DataRecord loaded.");
-        Random rand = new Random(System.nanoTime());
-        for (int i = 0; i < 20; i++) {
-            int idx = rand.nextInt(60000);
-            DataRecord d = mnist.getTrainingData(idx);
-            BufferedImage img = new BufferedImage(28, 28, BufferedImage.TYPE_INT_RGB);
-            for (int x = 0; x < 28; x++) {
-                for (int y = 0; y < 28; y++) {
-                    img.setRGB(x, y, toRgb((int) (d.input[y * 28 + x]) * 255));
-                }
-            }
-            File output = new File(i + "_" + d.label + ".png");
-            if (!output.exists()) {
-                output.createNewFile();
-            }
-            ImageIO.write(img, "png", output);
-        }
-    }
-
-    static int toRgb(int bb) {
-        int b = (255 - (0xff & bb));
-        return (b << 16 | b << 8 | b) & 0xffffff;
-    }
-
 
     DataRecord[] trainingSet;
     DataRecord[] testSet;

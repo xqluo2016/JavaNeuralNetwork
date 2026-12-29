@@ -3,6 +3,9 @@ package com.luoxq.ann;
 import java.io.Serializable;
 
 /**
+ * 保存一个分类样本的输入向量、目标输出和标签。
+ * {@code maxIndex} 表示目标类别的下标，{@code correct} 可用于记录最近一次预测是否正确。
+ * <p>
  * Created by luoxq on 2017/5/26.
  */
 public class DataRecord implements Serializable {

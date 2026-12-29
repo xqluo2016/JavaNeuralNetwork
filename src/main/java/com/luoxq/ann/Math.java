@@ -5,6 +5,9 @@ import java.util.Random;
 import static java.lang.Math.exp;
 
 /**
+ * 提供神经网络计算所需的向量和矩阵运算、Sigmoid 函数及其导数，
+ * 以及随机初始化参数和打乱样本顺序的工具方法。
+ * <p>
  * Created by luoxq on 17/4/16.
  */
 public class Math {
@@ -37,6 +40,7 @@ public class Math {
         return maxIndex;
     }
 
+    /** 定义对向量中每个元素独立执行的标量变换，供 {@link Math#map(double[], Op)} 使用。 */
     public interface Op {
         double map(double d);
     }

@@ -1,6 +1,9 @@
 package com.luoxq.ann;
 
 /**
+ * 按各子网络的输入维数切分输入向量，将各分支的输出按原顺序拼接。
+ * 反向传播时按输出维数切分误差。各分支依次执行，适用于分别处理不同组的输入特征。
+ * <p>
  * Created by luoxq on 2017/5/21.
  */
 public class ParallelNeuralNetwork extends AbstractNeuralNetwork implements NeuralNetwork {
@@ -86,6 +89,28 @@ public class ParallelNeuralNetwork extends AbstractNeuralNetwork implements Neur
     @Override
     public int getOutputSize() {
         return outputSize;
+    }
+
+    @Override
+    public int[] getShape() {
+        int[][] shapes = new int[networks.length][];
+        int depth = 0;
+        for (int i = 0; i < networks.length; i++) {
+            shapes[i] = networks[i].getShape();
+            depth = java.lang.Math.max(depth, shapes[i].length);
+        }
+
+        int[] shape = new int[depth];
+        for (int[] branch : shapes) {
+            if (branch.length == 0) {
+                continue;
+            }
+            // 较短分支的输出保持到所有分支计算完成。
+            for (int i = 0; i < depth; i++) {
+                shape[i] += branch[java.lang.Math.min(i, branch.length - 1)];
+            }
+        }
+        return shape;
     }
 
     @Override

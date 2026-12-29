@@ -4,6 +4,9 @@ import org.junit.Test;
 
 import java.util.Random;
 
+/**
+ * 用已知参数的 Sigmoid 神经元生成样本，观察另一个神经元从零开始训练时权重和偏置的变化。
+ */
 public class SingleSigmoidNeuronTest {
 
 

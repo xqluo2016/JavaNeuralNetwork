@@ -4,6 +4,9 @@ import org.junit.Test;
 
 import java.util.Random;
 
+/**
+ * 用已知直线生成随机训练样本，检查单个线性神经元能否从样本中学到目标权重和偏置。
+ */
 public class SingleLinearNeuronTest {
 
     protected SingleLinearNeuron target = new SingleLinearNeuron(3, 3);

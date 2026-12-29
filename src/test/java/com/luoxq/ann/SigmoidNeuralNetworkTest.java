@@ -4,9 +4,37 @@ import org.junit.Test;
 
 import java.util.Arrays;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+/**
+ * 检查各层的 Xavier 初始化、零偏置和随机网络的平均输出。
+ */
 public class SigmoidNeuralNetworkTest {
+
+    @Test
+    public void initializesEachLayerWithXavierVarianceAndZeroBias() {
+        int[] shape = {512, 256, 128};
+        SigmoidNeuralNetwork network = new SigmoidNeuralNetwork(shape);
+        for (int layer = 1; layer < shape.length; layer++) {
+            double sum = 0;
+            double sumSquares = 0;
+            for (double[] row : network.weights[layer]) {
+                for (double weight : row) {
+                    sum += weight;
+                    sumSquares += weight * weight;
+                }
+            }
+            int count = shape[layer - 1] * shape[layer];
+            double expected = 2.0 / (shape[layer - 1] + shape[layer]);
+            double mean = sum / count;
+            assertEquals(0, mean, 0.05 * java.lang.Math.sqrt(expected));
+            assertEquals(expected, sumSquares / count - mean * mean, 0.08 * expected);
+            for (double bias : network.bias[layer]) {
+                assertEquals(0, bias, 0);
+            }
+        }
+    }
 
     @Test
     public void testResultShouldNear05() {

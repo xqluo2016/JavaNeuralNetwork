@@ -6,6 +6,9 @@ import java.text.NumberFormat;
 
 import static org.junit.Assert.assertTrue;
 
+/**
+ * 用七段数码管的亮灭状态表示数字 0 到 9，检验单个网络、串联网络和含并联分支的网络能否学会识别这些数字。
+ */
 public class SevenDigitTest {
 
     private static final double[][] x = {

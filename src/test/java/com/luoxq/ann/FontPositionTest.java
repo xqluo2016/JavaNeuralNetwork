@@ -13,8 +13,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+/**
+ * 为字符定位实验生成随机排列的汉字灰度图。当前仅实现了图像生成，训练流程尚未完成。
+ */
 public class FontPositionTest {
 
+    /** 为单张图像预留的样本结构，包含输入向量、目标输出和字符位置列表。 */
     static class KeyImage {
         double[] input;
         double[] output;

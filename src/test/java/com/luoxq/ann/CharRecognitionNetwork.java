@@ -5,6 +5,10 @@ import java.awt.image.BufferedImage;
 import java.io.*;
 import java.util.*;
 
+/**
+ * 为数字和小写英文字母识别实验管理图像样本和分类网络。
+ * 负责将字符图像转换为输入向量，组织训练与评估，并提供模型保存和加载功能。
+ */
 public class CharRecognitionNetwork implements Serializable {
 
 
