@@ -2,6 +2,8 @@
 
 这个项目用 Java 数组实现前向计算和反向传播。你可以从一个 JUnit 测试开始，跟踪一组输入如何变成预测，再观察预测误差怎样改变权重和偏置。核心代码只依赖 JDK。
 
+系统学习请从[《用 Java 学神经网络》第一卷 · 全连接网络](docs/book/README.md)开始。全卷 11 章，包含[反向传播手算与梯度检验](docs/book/05-backprop.md)、[Xavier 初始化对照实验](docs/book/07-xavier.md)和章末练习。
+
 ## 快速开始
 
 先跑一次七段数码管识别。项目使用 Java 8 语言级别和 JUnit 4。准备支持 Java 8 编译目标的 JDK，用 IDE 导入 [pom.xml](pom.xml)，运行 [SevenDigitTest](src/test/java/com/luoxq/ann/SevenDigitTest.java) 中的 `testSigmoidNeuralNetwork()`。也可以在仓库根目录用 Maven 运行同一个方法。

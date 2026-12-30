@@ -25,11 +25,12 @@ public class SingleSigmoidNeuron extends SingleLinearNeuron {
         return x * w + b;
     }
 
+    @Override
     public double[] gradient(double x, double y) {
         double[] g = super.gradient(x, y);
-        double dz = dz(y);
-        g[0] *= dz;
-        g[1] *= dz;
+        double slope = dz(z(x));
+        g[0] *= slope;
+        g[1] *= slope;
         return g;
     }
 

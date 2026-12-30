@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" width="900" height="380" role="img" aria-labelledby="title desc">
+  <title id="title">两输入、两个隐藏单元、一个输出的手算网络</title>
+  <desc id="desc">输入 1 和 2 经过两个隐藏单元，激活值分别为 0.5 和 0.731059，最终输出 0.442491。</desc>
+  <rect width="900" height="380" rx="12" fill="#f6f9fc"/>
+  <g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#173449" font-size="16">
+    <g text-anchor="middle" font-size="20" font-weight="bold">
+      <text x="92" y="39">输入</text><text x="447" y="39">隐藏层</text><text x="787" y="39">输出层</text>
+    </g>
+    <g stroke="#45677b" stroke-width="2.2">
+      <path d="M148 106H354"/><path d="M148 270H354"/>
+      <path d="M148 110L354 265" stroke-dasharray="6 5"/>
+      <path d="M148 266L354 111"/>
+      <path d="M537 106L686 180"/><path d="M537 270L686 196"/>
+    </g>
+    <g fill="#45677b">
+      <path d="M354 106l-12 -5v10Z M354 270l-12 -5v10Z"/>
+      <path d="M354 111l-13 3 6 8Z M354 265l-13 -3 6 -8Z"/>
+      <path d="M686 180l-8 -10 -5 9Z M686 196l-8 10 -5 -9Z"/>
+    </g>
+    <g font-size="18" text-anchor="middle" font-weight="bold">
+      <text x="251" y="94">1</text><text x="251" y="298">0.5</text>
+      <text x="207" y="136">0</text><text x="299" y="132" fill="#b44616">−0.5</text>
+      <text x="618" y="128">1</text><text x="618" y="260" fill="#b44616">−1</text>
+    </g>
+    <g fill="#e4edf6" stroke="#98b1c4">
+      <rect x="36" y="79" width="112" height="54" rx="10"/>
+      <rect x="36" y="243" width="112" height="54" rx="10"/>
+    </g>
+    <g fill="#e1f4ef" stroke="#74b8aa">
+      <rect x="357" y="65" width="180" height="82" rx="10"/>
+      <rect x="357" y="229" width="180" height="82" rx="10"/>
+      <rect x="689" y="145" width="196" height="86" rx="10"/>
+    </g>
+    <g text-anchor="middle" font-size="19">
+      <text x="92" y="112">x<tspan dy="5" font-size="14">1</tspan><tspan dy="-5"> </tspan>= 1</text><text x="92" y="276">x<tspan dy="5" font-size="14">2</tspan><tspan dy="-5"> </tspan>= 2</text>
+      <text x="447" y="96">z<tspan dy="5" font-size="14">1</tspan><tspan dy="-5"> </tspan>= 0</text><text x="447" y="128" fill="#087968" font-weight="bold">a<tspan dy="5" font-size="14">1</tspan><tspan dy="-5"> </tspan>= 0.5</text>
+      <text x="447" y="260">z<tspan dy="5" font-size="14">2</tspan><tspan dy="-5"> </tspan>= 1</text><text x="447" y="292" fill="#087968" font-weight="bold">a<tspan dy="5" font-size="14">2</tspan><tspan dy="-5"> </tspan>= 0.731059</text>
+      <text x="787" y="179">z = −0.231059</text><text x="787" y="212" fill="#087968" font-weight="bold">a = 0.442491</text>
+    </g>
+    <text x="450" y="355" text-anchor="middle">连线旁的数字为权重，虚线表示权重为 0。三个偏置的初始值均为 0。</text>
+  </g>
+</svg>
