@@ -129,17 +129,17 @@ public class Math {
     }
 
 
-    public static double[] signmoidPrime(double d[]) {
-        int length = d.length;
-        double[] v = new double[length];
+    public static double[] sigmoidPrime(double[] z) {
+        int length = z.length;
+        double[] derivatives = new double[length];
         for (int i = 0; i < length; i++) {
-            v[i] = sigmoidPrime(d[i]);
+            derivatives[i] = sigmoidPrime(z[i]);
         }
-        return v;
+        return derivatives;
     }
 
-    public static double sigmoidPrime(double d) {
-        return sigmoid(d) * (1 - sigmoid(d));
+    public static double sigmoidPrime(double z) {
+        return sigmoid(z) * (1 - sigmoid(z));
     }
 
     public static double[] sub(double[] a, double[] b) {

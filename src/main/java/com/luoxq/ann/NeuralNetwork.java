@@ -11,32 +11,32 @@ import java.io.Serializable;
 public interface NeuralNetwork extends Serializable {
 
     /**
-     * 这个神经网络所做的计算功能，对于输入in,计算输出。
+     * 对输入向量进行前向计算。
      *
-     * @param in 输入向量（数组）。数组的长度也就是向量的维数代表这个神经网络接受的输入参数维数。
+     * @param input 输入向量，长度等于 {@link #getInputSize()}。
      * @return 计算的结果向量
      */
-    double[] feedforward(double[] in);
+    double[] feedforward(double[] input);
 
     /**
      * 使用一个带标签的样本训练网络。先进行前向计算，再用期望输出减去实际输出，
      * 并将得到的误差信号交给 {@link #train(double[])}。
      *
-     * @param in     输入向量
-     * @param expect 期望的输出向量
+     * @param input    输入向量
+     * @param expected 期望的输出向量
      * @return 传向输入端的误差向量，长度等于 {@link #getInputSize()}
      */
-    double[] train(double[] in, double[] expect);
+    double[] train(double[] input, double[] expected);
 
     /**
      * 根据最近一次前向计算保存的中间结果反向传播并更新参数。
      * 调用前应对同一样本执行 {@link #feedforward(double[])}。
      * 串联时，后一段网络的返回值可直接传给前一段网络。
      *
-     * @param cost 输出端的误差向量。最后一层使用期望值减去预测值。
+     * @param outputSignal 输出端的误差向量。最后一层使用期望值减去预测值。
      * @return 传向输入端的误差向量
      */
-    double[] train(double[] cost);
+    double[] train(double[] outputSignal);
 
 
     /**
@@ -61,5 +61,5 @@ public interface NeuralNetwork extends Serializable {
      */
     int[] getShape();
 
-    String toJson();
+    String describeNetwork();
 }

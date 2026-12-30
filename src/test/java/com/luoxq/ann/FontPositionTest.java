@@ -25,7 +25,7 @@ public class FontPositionTest {
         List<Point> points;
     }
 
-    String s = loadChineseChars();
+    String characters = loadChineseChars();
     Random rand = new Random();
 
 
@@ -45,13 +45,13 @@ public class FontPositionTest {
 
     public BufferedImage generateKeyImage() {
         BufferedImage img = new BufferedImage(116, 40, BufferedImage.TYPE_BYTE_GRAY);
-        int fontCount = rand.nextInt(3) + 3;
+        int characterCount = rand.nextInt(3) + 3;
         Graphics g = img.getGraphics();
         g.setColor(Color.WHITE);
         g.fillRect(0, 0, img.getWidth(), img.getHeight());
-        int width = 116 / fontCount;
-        for (int i = 0; i < fontCount; i++) {
-            char ch = s.charAt(rand.nextInt(s.length()));
+        int width = 116 / characterCount;
+        for (int i = 0; i < characterCount; i++) {
+            char ch = characters.charAt(rand.nextInt(characters.length()));
             g.setColor(Color.BLACK);
             g.setFont(new Font("", 0, 20));
 

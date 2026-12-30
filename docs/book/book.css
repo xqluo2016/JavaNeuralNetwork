@@ -114,6 +114,12 @@ code { font: .91em/1.6 Consolas, monospace; }
 :not(pre) > code { padding: .12em .3em; background: #eff3f6; color: #214762; border-radius: 4px; }
 pre { padding: .9em 1.2em; border-radius: 7px; background: #173449; color: #edfafa; }
 
+.lab { padding: 1.2em; background: var(--wash); border-left: 3px solid var(--teal); }
+.lab label { font-weight: bold; }
+.lab input { display: block; width: 100%; margin: 1em 0; accent-color: var(--teal); }
+.lab output { display: block; white-space: pre-line; font-variant-numeric: tabular-nums; }
+.lab button { margin-top: .8em; font: inherit; border: 0; padding: .1em .8em; background: var(--teal); color: white; cursor: pointer; }
+@media print { .lab { display: none; } }
 .answers, .steps { padding: .85em 1.2em; background: #fff8ef; border-left: 3px solid #cf793a; }
 .steps { padding-left: 2.5em; }
 summary { cursor: pointer; color: #85461b; font-weight: 600; }

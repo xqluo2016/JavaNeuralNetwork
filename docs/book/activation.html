@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 3 章　为什么需要 Sigmoid · 用 Java 学神经网络</title>
+  <link rel="stylesheet" href="book.css">
+  <script src="repository-links.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header>
+  <a class="brand" href="index.html">用 Java 学神经网络</a>
+  <nav aria-label="相关资料"><a href="../../README.md">项目首页</a><a href="../experiments.md">实验记录</a></nav>
+</header>
+<div class="layout">
+<aside>
+  <a class="volume" href="index.html#contents">目录　第一卷 · 全连接网络</a>
+  <nav aria-label="页内目录">
+    <a href="#s3-1"><span>3.1</span>把直线接长会怎样</a>
+    <a href="#s3-2"><span>3.2</span>把开关变得平滑</a>
+    <a href="#s3-3"><span>3.3</span>为什么串联仍做不出中间亮</a>
+    <a href="#s3-4"><span>3.4</span>同时问两个问题</a>
+    <a href="#s3-5"><span>3.5</span>练习</a>
+  </nav>
+</aside>
+<main id="main">
+<article>
+<div class="opening">
+  <div class="kicker">第 3 章</div>
+  <h1>为什么需要 Sigmoid</h1>
+</div>
+<p class="lead">温室里有一盏指示灯。太冷时灯暗，温度适中时灯亮，太热时灯又暗。输入只有一个温度，能用几个简单神经元算出这样的亮度吗？</p>
+<h2 id="s3-1"><span>3.1</span>把直线接长会怎样</h2>
+<p>用 x 表示温度档位，先挑三个点。希望 x 为 0、1、2 时亮度分别接近 0、1、0。只算乘法和加法的神经元能做到吗？</p>
+<p>试试先算 2x + 1，再把结果乘 3 减 4。展开得到 3 × (2x + 1) − 4 = 6x − 1。无论接多少层，每次只给前一个结果乘常数、加常数，最后都能整理成 ax + b。每升一档，输出总增加同一个数 a。第一次要增加，第二次却要减少，矛盾了。</p>
+<p>即使并排放两条直线再相减，结果依然是直线。我们需要一种能让不同区间反应不同的运算。</p>
+<h2 id="s3-2"><span>3.2</span>把开关变得平滑</h2>
+<p>假设想在半档处开灯。把开始亮灯的分界点叫作阈值。最简单的开关在阈值左边输出 0，右边输出 1。若希望它在阈值附近逐渐变亮，就可以用第 1 章的 Sigmoid。把送进函数的合计值记作 z，输出记作 a。</p>
+<div class="equation">
+  <math display="block"><mi>z</mi><mo>=</mo><mi>w</mi><mi>x</mi><mo>+</mo><mi>b</mi><mo separator="true">,</mo></math>
+  <math display="block"><mi>a</mi><mo>=</mo><mi>σ</mi><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi></mrow></msup></mrow></mfrac><mo>.</mo></math>
+</div>
+<p>先读右边。字母 e 是约等于 2.71828 的常数。e² 就是 e × e，e⁰ = 1，负指数表示取倒数，例如 e⁻¹ = 1/e。遇到小数指数，可以用科学计算器上的 eˣ 键或 Java 的 <code>Math.exp</code>。</p>
+<p>把 z = 1 放进去。先算 e⁻¹ ≈ 0.3679，加 1 得 1.3679，再取倒数得 0.7311。z = 0 时则是 1 ÷ (1 + 1) = 0.5。z 越大，分母越接近 1，分数越接近 1。z 越小，分母越大，分数越接近 0。</p>
+<p>再读左边。取 w = 10，b = −5，就有 z = 10(x − 0.5)。在 x = 0.5 处刚好半亮。在同一个括号前改乘 2，开关会慢一些。比如 x = 1 时，前者输出 σ(5) ≈ 0.9933，后者只有 σ(1) ≈ 0.7311。</p>
+<h2 id="s3-3"><span>3.3</span>为什么串联仍做不出中间亮</h2>
+<p>让第一个单元从左到右逐渐变亮。第二个单元只看到第一个的输出。若第二个权重为正，它跟着变亮；若为负，它一路变暗；若为零，它保持不变。加偏置只会移动开关位置。第三个单元也只有这些选择。</p>
+<p>像这样沿一个方向变化或保持不变，叫<strong>单调</strong>。只要每层只有一个神经元，只接收上一个单元的输出，且激活函数单调，串联多少次都不能先升后降。Sigmoid 能把直线弯成 S 形，却不能独自完成这道题。</p>
+<h2 id="s3-4"><span>3.4</span>同时问两个问题</h2>
+<p>一路问“够暖了吗”，得到 A = σ(10(x − 0.5))。另一路问“已经太热了吗”，得到 B = σ(10(x − 1.5))。两路都看原始温度。现在让 A 增加亮度，让 B 抵消亮度。</p>
+<figure><img src="figures/window.svg" alt="两个上升的开关在 0.5 和 1.5 附近先后打开，差值在中间最高，两端都低。"></figure>
+<p>先只看 x = 1。A 的合计是 5，B 的合计是 −5，两个分数约为 0.9933 和 0.0067。相减得 0.9866，灯亮。到了 x = 2，两个开关几乎都打开，两项相抵，灯又暗了。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>档位 x</th><th>够暖 A</th><th>太热 B</th><th>差值 A − B</th><th>输出层亮度</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0.0067</td><td>0.0000</td><td>0.0067</td><td>0.0072</td></tr>
+<tr><td>0.5</td><td>0.5000</td><td>0.0000</td><td>0.5000</td><td>0.4999</td></tr>
+<tr><td>1</td><td>0.9933</td><td>0.0067</td><td>0.9866</td><td>0.9924</td></tr>
+<tr><td>1.5</td><td>1.0000</td><td>0.5000</td><td>0.5000</td><td>0.4999</td></tr>
+<tr><td>2</td><td>1.0000</td><td>0.9933</td><td>0.0067</td><td>0.0072</td></tr>
+</tbody></table></div>
+<p>最后一列模拟项目中也带 Sigmoid 的输出层。给 A 和 B 的权重分别为 10 和 −10，偏置为 −5，亮度就是 σ(10A − 10B − 5)。当 A − B 大于 0.5 时，亮度就超过一半。表格只在最后舍入，显示的 0.0000 仍可能是一个极小的正数。</p>
+<p>这里需要的是非线性，以及两路不同的判断。Sigmoid 是一种选择。我们手工给出了权重，证明这样的网络能做到。怎样从样本找到权重，是后面训练章节要解决的事。</p>
+<h2 id="s3-5"><span>3.5</span>练习</h2>
+<ol><li>若把两个开关都设在 0.5 档，其他参数不变，灯会怎样？</li><li>想把整个明亮区间向右移动一档，两个隐藏单元的偏置怎么改？</li></ol>
+<details class="answers"><summary>参考解答</summary><ol><li>两路始终一样，相减得零，最终亮度恒为 σ(−5) ≈ 0.0067。</li><li>阈值变成 1.5 和 2.5。把括号展开，偏置分别为 −15 和 −25，输出层不变。</li></ol></details>
+</article>
+
+<nav class="pager" aria-label="章节导航">
+  <a href="01-learning.html" rel="prev"><span>← 上一章</span>从七段数码管认识监督学习</a>
+  <a href="math.html" rel="next"><span>下一章 →</span>从点积到梯度，读懂计算中的数学</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

@@ -17,24 +17,26 @@ public class SingleSigmoidNeuron extends SingleLinearNeuron {
         super(weight, bias);
     }
 
+    @Override
     public double f(double x) {
-        return sigmoid(z(x));
+        return sigmoid(weightedInput(x));
     }
 
-    double z(double x) {
+    double weightedInput(double x) {
         return x * w + b;
     }
 
     @Override
-    public double[] gradient(double x, double y) {
-        double[] g = super.gradient(x, y);
-        double slope = dz(z(x));
-        g[0] *= slope;
-        g[1] *= slope;
-        return g;
+    public double[] negativeGradient(double x, double y) {
+        double[] direction = super.negativeGradient(x, y);
+        double slope = activationDerivative(weightedInput(x));
+        direction[0] *= slope;
+        direction[1] *= slope;
+        return direction;
     }
 
-    protected double dz(double z) {
+    protected double activationDerivative(double z) {
         return sigmoidPrime(z);
     }
+
 }

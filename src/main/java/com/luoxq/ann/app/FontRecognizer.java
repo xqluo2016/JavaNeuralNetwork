@@ -63,7 +63,7 @@ public class FontRecognizer {
     }
 
     /** 返回处理后的训练特征，每个样本包含 176 个输入值。 */
-    public DataRecord[] getData() {
+    public DataRecord[] getTrainingData() {
         return training.samples;
     }
 
@@ -85,7 +85,7 @@ public class FontRecognizer {
         int correct = 0;
         for (DataRecord d : data) {
             int prediction = Math.maxIndex(nn.feedforward(Math.sub(d.input, mean)));
-            d.correct = prediction == d.maxIndex;
+            d.correct = prediction == d.targetIndex;
             if (d.correct) {
                 correct++;
             } else if (print) {
@@ -126,8 +126,8 @@ public class FontRecognizer {
             for (int i : order) {
                 DataRecord d = training.samples[i];
                 double[] input = Math.sub(d.input, mean);
-                if (Math.maxIndex(nn.feedforward(input)) != d.maxIndex) {
-                    nn.train(input, d.output);
+                if (Math.maxIndex(nn.feedforward(input)) != d.targetIndex) {
+                    nn.train(input, d.targetOutput);
                 }
             }
             trainedEpochs++;

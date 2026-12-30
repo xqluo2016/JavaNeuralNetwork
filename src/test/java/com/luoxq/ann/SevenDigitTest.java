@@ -25,7 +25,7 @@ public class SevenDigitTest {
             {1, 1, 1, 1, 0, 1, 1}
     };
 
-    private static final double[][] expect = {
+    private static final double[][] targets = {
             {1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
             {0, 1, 0, 0, 0, 0, 0, 0, 0, 0},
             {0, 0, 1, 0, 0, 0, 0, 0, 0, 0},
@@ -41,7 +41,7 @@ public class SevenDigitTest {
     @Test
     public void testSigmoidNeuralNetwork() {
         NeuralNetwork nn = new SigmoidNeuralNetwork(7, 10, 10);
-        test("Fully connected", nn);
+        trainAndEvaluate("Fully connected", nn);
     }
 
     @Test
@@ -50,7 +50,7 @@ public class SevenDigitTest {
         SigmoidNeuralNetwork s2 = new SigmoidNeuralNetwork(10, 10);
 
         NeuralNetwork nn = new LinkedNeuralNetwork(s1, s2);
-        test("Linked", nn);
+        trainAndEvaluate("Linked", nn);
     }
 
     @Test
@@ -60,46 +60,46 @@ public class SevenDigitTest {
 
         NeuralNetwork p = new ParallelNeuralNetwork(s1, s2);
         NeuralNetwork nn = new LinkedNeuralNetwork(new SigmoidNeuralNetwork(7, 10), p);
-        test("Linked with parallel branches", nn);
+        trainAndEvaluate("Linked with parallel branches", nn);
     }
 
-    private void test(String configuration, NeuralNetwork nn) {
+    private void trainAndEvaluate(String configuration, NeuralNetwork nn) {
         int epochs = 1000;
         double rate = 5;
         nn.setLearningRate(rate);
         System.out.printf(Locale.ROOT, "%nSeven-segment digits | %s | Epochs %,d | Learning rate %s%n",
                 configuration, epochs, nn.getLearningRate());
-        check("Before training", nn);
+        evaluate("Before training", nn);
         for (int epoch = 0; epoch < epochs; epoch++) {
             for (int sample = 0; sample < x.length; sample++)
-                nn.train(x[sample], expect[sample]);
+                nn.train(x[sample], targets[sample]);
         }
-        double cost = check("After training", nn);
-        assertTrue(configuration + " expected total absolute error below 1, got " + cost, cost < 1);
+        double totalAbsoluteError = evaluate("After training", nn);
+        assertTrue(configuration + " expected total absolute error below 1, got " + totalAbsoluteError, totalAbsoluteError < 1);
     }
 
 
-    private double check(String stage, NeuralNetwork nn) {
-        double cost = 0;
+    private double evaluate(String stage, NeuralNetwork nn) {
+        double totalAbsoluteError = 0;
         int[] predictions = new int[x.length];
         for (int i = 0; i < x.length; i++) {
-            double[] y = nn.feedforward(x[i]);
-            predictions[i] = Math.maxIndex(y);
-            double[] exp = expect[i];
-            cost += getCost(y, exp);
+            double[] prediction = nn.feedforward(x[i]);
+            predictions[i] = Math.maxIndex(prediction);
+            double[] target = targets[i];
+            totalAbsoluteError += sumAbsoluteErrors(prediction, target);
         }
         System.out.printf(Locale.ROOT, "%-15s | Total absolute error %.6f | Predictions for 0-9: %s%n",
-                stage, cost, Arrays.toString(predictions));
-        return cost;
+                stage, totalAbsoluteError, Arrays.toString(predictions));
+        return totalAbsoluteError;
     }
 
-    double getCost(double[] y, double[] exp) {
-        double cost = 0;
-        for (int j = 0; j < y.length; j++) {
-            double diff = Math.abs(y[j] - exp[j]);
-            cost += diff;
+    double sumAbsoluteErrors(double[] prediction, double[] target) {
+        double totalAbsoluteError = 0;
+        for (int j = 0; j < prediction.length; j++) {
+            double diff = Math.abs(prediction[j] - target[j]);
+            totalAbsoluteError += diff;
         }
-        return cost;
+        return totalAbsoluteError;
     }
 
 }

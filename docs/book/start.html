@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 1 章　从生物神经元到第一次手动训练 · 用 Java 学神经网络</title>
+  <link rel="stylesheet" href="book.css">
+  <script src="repository-links.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header>
+  <a class="brand" href="index.html">用 Java 学神经网络</a>
+  <nav aria-label="相关资料"><a href="../../README.md">项目首页</a><a href="../experiments.md">实验记录</a></nav>
+</header>
+<div class="layout">
+<aside>
+  <a class="volume" href="index.html#contents">目录　第一卷 · 全连接网络</a>
+  <nav aria-label="页内目录">
+    <a href="#s1-1"><span>1.1</span>神经元怎样传递消息</a>
+    <a href="#s1-2"><span>1.2</span>用两个数字记录一次决定</a>
+    <a href="#s1-3"><span>1.3</span>先算一个神经元</a>
+    <a href="#s1-4"><span>1.4</span>把三个神经元接起来</a>
+    <a href="#s1-5"><span>1.5</span>手动训练，改一个数再看两行</a>
+    <a href="#s1-6"><span>1.6</span>练习</a>
+  </nav>
+</aside>
+<main id="main">
+<article>
+<div class="opening">
+  <div class="kicker">第 1 章</div>
+  <h1>从生物神经元到第一次手动训练</h1>
+</div>
+<p class="lead">昨天的土有点干，今天又可能下雨。给花浇水，还是等一等？我们先跟着两次已经做过的决定，教一个小网络模仿园丁。只要会加减乘除、比较大小，就能完成第一次训练。</p>
+<h2 id="s1-1"><span>1.1</span>神经元怎样传递消息</h2>
+<p>手指碰到花盆里的土，你能感觉到它的质地。这个过程中，感觉信息经过许多神经细胞传递。单个神经细胞叫作<strong>神经元</strong>，许多神经元彼此连接，形成生物神经网络。</p>
+<p>看一个典型的神经元。其他细胞发来的信号可以通过突触到达它的树突和胞体。有的信号让它更容易发出电脉冲，有的起相反的作用。许多信号在时间和空间上共同起作用。当神经元发出电脉冲时，脉冲沿轴突传到末端，又能影响下一个细胞。</p>
+<p>我们借用其中三个想法。一个单元能接收多路输入，每路影响有强有弱，合起来的结果又能传给别的单元。把这三件事写成算术，就得到一种<strong>人工神经元</strong>。生物细胞有复杂的时间过程，我们的程序每次只算一个数。稍后调整数字的办法也不能直接当作大脑的学习机制。</p>
+<p>想对照细胞结构，可以看美国神经科学学会的 <a href="https://www.brainfacts.org/Brain-Anatomy-and-Function/Anatomy/2012/The-Neuron">The Neuron</a>。</p>
+<h2 id="s1-2"><span>1.2</span>用两个数字记录一次决定</h2>
+<p>把土壤干燥程度和预报雨量都分成 0 到 3 四档。数越大，土越干或预计雨越多。用 1 记录“浇水”，0 记录“等一等”。下面是为手算编的两条记录，档位和决定都只用于这个例子。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>记录</th><th>干燥档 x₁</th><th>降雨档 x₂</th><th>园丁的决定</th></tr></thead>
+<tbody><tr><td>甲</td><td>1</td><td>2</td><td>浇水，目标 1</td></tr>
+<tr><td>乙</td><td>0</td><td>3</td><td>等待，目标 0</td></tr></tbody></table></div>
+<p>一行就是一个<strong>样本</strong>。盖住最后一栏，程序只能看到前两个数。我们希望它输出一个接近目标的浇水分数。事先约定，分数达到 0.5 就浇水，低于 0.5 就等。分数是模型的判断，不能直接读成下雨的概率。</p>
+<h2 id="s1-3"><span>1.3</span>先算一个神经元</h2>
+<p>先看甲。把干燥档乘以 1，把降雨档乘以 −0.5，再把两项相加。得到 1 × 1 + (−0.5) × 2 = 0。负号有实际含义，降雨每增加一档，就抵消半档干燥的影响。</p>
+<p>两个乘数叫<strong>权重</strong>。还可以给每一行计算都加一个固定数，叫<strong>偏置</strong>。例如加 1，刚才的结果就从 0 变为 1。先让所有偏置都为 0。训练时可以改动的权重和偏置统称为<strong>参数</strong>。</p>
+<p>最后需要一条把合计值变成分数的规则，称为<strong>激活函数</strong>。这里叫 Sigmoid，写成 σ。看到 σ(1)，就查表中 1 对应的分数。第 3 章再学怎么算整张表。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>合计值</th><th>−1.5</th><th>−0.2311</th><th>0</th><th>0.2689</th><th>1</th><th>1.5</th></tr></thead>
+<tbody><tr><th>分数</th><td>0.1824</td><td>0.4425</td><td>0.5000</td><td>0.5668</td><td>0.7311</td><td>0.8176</td></tr></tbody></table></div>
+<p>合计值越大，分数越高。刚才算出 0，查表得到 0.5。这只是第一个神经元给出的中间结果。</p>
+<h2 id="s1-4"><span>1.4</span>把三个神经元接起来</h2>
+<p>从左往右读图。左边放输入，中间两个神经元同时读这两个数，右边一个神经元读取中间的两个分数。中间这排叫<strong>隐藏层</strong>，因为园丁只提供了最后的答案，没有告诉我们中间该是多少。</p>
+<figure><a href="figures/forward.svg"><img src="figures/forward.svg" alt="干燥档 1 和降雨档 2 送入两个隐藏神经元，产生 0.5 和 0.731059，输出层给出 0.442491。"></a></figure>
+<ol>
+<li>上路权衡干燥与降雨，刚才得到 0.5。</li>
+<li>下路只看降雨。0 × 1 + 0.5 × 2 = 1，查表得到 0.7311。权重 0 让干燥档在这一路暂时不起作用。</li>
+<li>输出层给上路权重 1，给下路权重 −1。合计为 1 × 0.5 − 0.7311 = −0.2311。再查一次表，得到 <strong>0.4425</strong>。</li>
+</ol>
+<p>一路从输入算到输出叫<strong>前向计算</strong>。现在揭开答案。程序选了等待，园丁选了浇水。对乙也算一遍，两路合计分别为 −1.5 和 1.5，分数之差约为 −0.6352，经 Sigmoid 得 0.3463，恰好选对了。我们希望修好甲，同时保住乙。</p>
+<h2 id="s1-5"><span>1.5</span>手动训练，改一个数再看两行</h2>
+<p>把输出层上路的权重叫作 w。甲的输出层合计是 w × 0.5 − 0.7311。要把分数抬高，可以把 w 加大。试着从 1 改到 2，合计变成 0.2689，查表得到 0.5668。已经越过 0.5 了！</p>
+<p>怎样比较两次预测离答案有多远？用分数减目标，把差乘以自身，再除以 2，叫<strong>半平方损失</strong>。平方让正负误差都产生代价。除以 2 只是选了一把刻度不同的尺子。甲原来的损失约为 (0.4425 − 1)² ÷ 2 ≈ 0.1554，改后约为 0.0938。</p>
+<p>乙的目标是 0，分数升高反而会吃亏。把两条损失加起来除以 2，双方各占一半。先遮住最后一列，猜猜把 w 增加到 5 是否还有好处。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>w</th><th>甲的分数</th><th>乙的分数</th><th>平均损失</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0.4425</td><td>0.3463</td><td>0.1077</td></tr>
+<tr><td>2</td><td>0.5668</td><td>0.3887</td><td>0.0847</td></tr>
+<tr><td>3</td><td>0.6833</td><td>0.4328</td><td>0.0719</td></tr>
+<tr><td>4</td><td>0.7806</td><td>0.4780</td><td>0.0692</td></tr>
+<tr><td>5</td><td>0.8543</td><td>0.5236</td><td>0.0738</td></tr>
+</tbody></table></div>
+<p>每一步都重新算两行。到 4 时两行都判对，平均损失也是表里最低的。再走一步，乙被判错，平均损失回升。退回 4。只试了这几个值，不能断言 4 是所有可能值中最好的。</p>
+<section class="lab" hidden>
+<label for="weight">试着调整上路权重 w</label>
+<input type="range" id="weight" min="0" max="6" step="0.25" value="1">
+<output for="weight" id="scores"></output>
+<button type="button" id="reset">恢复初值</button>
+</section>
+<script src="watering.js" defer></script>
+<p>预测、比较、调整、再预测，这就是一次手动训练。我们选定“增大”这个方向，每步走 1。若每步只走 0.25，就能在 4 附近细看。自动训练时，每个参数都有自己的建议改变量，再用一个共同的倍数控制步子，这个倍数叫<strong>学习率</strong>。这里手选的方向为 +1，所以倍数刚好等于每步增加的量。</p>
+<p>这次只动了六个权重中的一个，还有三个偏置没动。第 5 章会把同一张图写成数组，第 8 章将从初值重新出发，算出九个参数各自怎样改。两行都猜对还不能说明它学会了照顾其他花盆。下一章换成十个数字，看看怎样检查训练结果。</p>
+<h2 id="s1-6"><span>1.6</span>练习</h2>
+<ol><li>上路权重调到 2 后，乙的输出层在查表前合计多少？</li><li>如果每次都决定浇水，能答对几行？如果两个样本的分数都恰好是 0.5，平均损失是多少？</li></ol>
+<details class="answers"><summary>参考解答</summary><ol><li>2 × 0.1824 − 0.8176 ≈ −0.4528。合计为负，分数就低于 0.5。</li><li>只能答对甲。两行相差的大小都是 0.5，各自损失都是 0.125，平均仍是 0.125。</li></ol></details>
+</article>
+
+<nav class="pager" aria-label="章节导航">
+  <a href="index.html" rel="prev"><span>← 目录</span>全卷目录</a>
+  <a href="01-learning.html" rel="next"><span>下一章 →</span>从七段数码管认识监督学习</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

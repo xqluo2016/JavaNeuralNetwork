@@ -22,8 +22,8 @@ public class SingleSigmoidNeuronTest {
         SingleSigmoidNeuron neuron = new SingleSigmoidNeuron(w, b);
         for (double x : new double[]{2, -1}) {
             double y = x > 0 ? 1 : 0;
-            double[] direction = neuron.gradient(x, y);
-            // train() 用加法更新参数，因此 gradient() 返回负梯度。
+            double[] direction = neuron.negativeGradient(x, y);
+            // train() 用加法更新参数，因此 negativeGradient() 返回负梯度。
             double dw = (loss(w + h, b, x, y) - loss(w - h, b, x, y)) / (2 * h);
             double db = (loss(w, b + h, x, y) - loss(w, b - h, x, y)) / (2 * h);
             assertEquals(-dw, direction[0], 1e-9);
@@ -32,7 +32,7 @@ public class SingleSigmoidNeuronTest {
     }
 
     private static double loss(double w, double b, double x, double y) {
-        return Math.abs(new SingleSigmoidNeuron(w, b).cost(x, y));
+        return Math.abs(new SingleSigmoidNeuron(w, b).residual(x, y));
     }
 
     public double[][] generateTrainingData(int size) {

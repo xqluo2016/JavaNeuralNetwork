@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>第 2 章　一个神经元如何学会一条直线 · 用 Java 学神经网络</title>
+  <title>第 6 章　从一条直线学会自动调参 · 用 Java 学神经网络</title>
   <link rel="stylesheet" href="book.css">
+  <script src="repository-links.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -16,23 +17,23 @@
 <aside>
   <a class="volume" href="index.html#contents">目录　第一卷 · 全连接网络</a>
   <nav aria-label="页内目录">
-    <a href="#s2-1"><span>2.1</span>参数与数据</a>
-    <a href="#s2-2"><span>2.2</span>从斜率到梯度</a>
-    <a href="#s2-3"><span>2.3</span>把每个符号放回源码</a>
-    <a href="#s2-4"><span>2.4</span>手算一条样本</a>
-    <a href="#s2-5"><span>2.5</span>为什么测试里的学习率这么小</a>
-    <a href="#s2-6"><span>2.6</span>练习</a>
+    <a href="#s6-1"><span>6.1</span>参数与数据</a>
+    <a href="#s6-2"><span>6.2</span>从斜率到梯度</a>
+    <a href="#s6-3"><span>6.3</span>把每个符号放回源码</a>
+    <a href="#s6-4"><span>6.4</span>手算一条样本</a>
+    <a href="#s6-5"><span>6.5</span>为什么测试里的学习率这么小</a>
+    <a href="#s6-6"><span>6.6</span>练习</a>
   </nav>
 </aside>
 <main id="main">
 <article>
 <div class="opening">
-  <div class="kicker">第 2 章</div>
-  <h1>一个神经元如何学会一条直线</h1>
+  <div class="kicker">第 6 章</div>
+  <h1>从一条直线学会自动调参</h1>
 </div>
-<p class="lead">从一个输入、一个输出开始。给定一组点，能否只看预测错了多少，就逐步找出穿过这些点的直线？</p>
+<p class="lead">第 1 章里我们靠试数找到了更好的权重。现在让程序自己决定该加还是该减。为了看清每一步，暂时把网络缩成一个乘法和一个加法。</p>
 
-<h2 id="s2-1"><span>2.1</span>参数与数据</h2>
+<h2 id="s6-1"><span>6.1</span>参数与数据</h2>
 <p><a href="../../src/main/java/com/luoxq/ann/SingleLinearNeuron.java">SingleLinearNeuron</a> 的 <code>f(x)</code> 计算</p>
 <div class="equation">
   <math display="block"><mover accent="true"><mi>y</mi><mo>ˆ</mo></mover><mo>=</mo><mi>w</mi><mi>x</mi><mo>+</mo><mi>b</mi><mo>.</mo></math>
@@ -40,7 +41,8 @@
 <p><math><mi>x</mi></math> 随样本变化，<math><mi>w</mi><mo separator="true">,</mo><mi>b</mi></math> 是样本之间共享的参数。把 <math><mi>w</mi></math> 增大 0.1，输入 2 时输出增加 0.2，输入 10 时输出增加 1。把 <math><mi>b</mi></math> 增大 0.1，两次输出都增加 0.1。这就是斜率和截距对预测不同的影响。</p>
 <p><a href="../../src/test/java/com/luoxq/ann/SingleLinearNeuronTest.java">SingleLinearNeuronTest</a> 先用一个参数已知的神经元生成训练数据，目标函数为 <math><mi>t</mi><mo>=</mo><mn>3</mn><mi>x</mi><mo>+</mo><mn>3</mn></math>。另一个神经元从 <math><mi>w</mi><mo>=</mo><mi>b</mi><mo>=</mo><mn>0</mn></math> 开始，只接收 <math><mo stretchy="false">(</mo><mi>x</mi><mo separator="true">,</mo><mi>t</mi><mo stretchy="false">)</mo></math>。已知真实参数使我们有办法检查学习是否成功。</p>
 
-<h2 id="s2-2"><span>2.2</span>从斜率到梯度</h2>
+<h2 id="s6-2"><span>6.2</span>从斜率到梯度</h2>
+<p>第 4 章里我们用小步估计损失的变化。这里先做一件更简单的事。若输入为 2，权重增加 0.1，预测就增加 0.2，所以预测对权重的变化率是 2。把 2 换成任意输入会怎样？</p>
 <p>想象只改动 <math><mi>w</mi></math>，令它增加一个很小的量 <math><mi>h</mi></math>。某个量 <math><mi>F</mi></math> 的变化率可以用</p>
 <div class="equation">
   <math display="block"><mfrac><mrow><mi>F</mi><mo stretchy="false">(</mo><mi>w</mi><mo>+</mo><mi>h</mi><mo stretchy="false">)</mo><mo>−</mo><mi>F</mi><mo stretchy="false">(</mo><mi>w</mi><mo stretchy="false">)</mo></mrow><mi>h</mi></mfrac></math>
@@ -56,24 +58,25 @@
   <math display="block"><mfrac><mrow><mi mathvariant="normal">∂</mi><mi>L</mi></mrow><mrow><mi mathvariant="normal">∂</mi><mi>w</mi></mrow></mfrac><mo>=</mo><mi mathvariant="normal">sign</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo><mi>x</mi><mo separator="true">,</mo></math>
   <math display="block"><mfrac><mrow><mi mathvariant="normal">∂</mi><mi>L</mi></mrow><mrow><mi mathvariant="normal">∂</mi><mi>b</mi></mrow></mfrac><mo>=</mo><mi mathvariant="normal">sign</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo><mo>.</mo></math>
 </div>
+<p>例如预测为 6、目标是 9，残差为 −3，损失为 3。把预测提高 1，损失就降低 1。所以残差为负时 sign 取 −1，为正时取 1。</p>
 <p>在 <math><mi>r</mi><mo>=</mo><mn>0</mn></math> 处绝对值函数有尖角，代码取 0，表示已经精确命中就不移动。沿着梯度的反方向走一小步，局部损失通常会下降。步长系数 <math><mi>η</mi></math> 称为<strong>学习率</strong>。</p>
 
-<h2 id="s2-3"><span>2.3</span>把每个符号放回源码</h2>
+<h2 id="s6-3"><span>6.3</span>把每个符号放回源码</h2>
 <div class="table-wrap">
 <table>
 <thead>
   <tr><th scope="col">方法</th><th scope="col">实际返回或执行的内容</th></tr>
 </thead>
 <tbody>
-  <tr><td><code>cost(x,y)</code></td><td>返回 <math><mover accent="true"><mi>y</mi><mo>ˆ</mo></mover><mo>−</mo><mi>t</mi></math>，它可以为负。这里的参数 <code>y</code> 是目标值。</td></tr>
-  <tr><td><code>gradient(x,y)</code></td><td>先算残差的符号，返回 <math><mo stretchy="false">(</mo><mo>−</mo><mi>x</mi><mtext> </mtext><mi mathvariant="normal">sign</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mo>−</mo><mi mathvariant="normal">sign</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo></math>。两个量已经带有负号。</td></tr>
-  <tr><td><code>train(data,rate)</code></td><td>逐行把返回值乘以 <code>rate</code>，加到当前参数上。下一行看到的是更新后的参数。</td></tr>
+  <tr><td><code>residual(x,y)</code></td><td>返回 <math><mover accent="true"><mi>y</mi><mo>ˆ</mo></mover><mo>−</mo><mi>t</mi></math>，它可以为负。这里的参数 <code>y</code> 是目标值。</td></tr>
+  <tr><td><code>negativeGradient(x,y)</code></td><td>先算残差的符号，返回 <math><mo stretchy="false">(</mo><mo>−</mo><mi>x</mi><mtext> </mtext><mi mathvariant="normal">sign</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mo>−</mo><mi mathvariant="normal">sign</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo></math>。两个量已经带有负号。</td></tr>
+  <tr><td><code>train(data,learningRate)</code></td><td>逐行把返回值乘以 <code>learningRate</code>，加到当前参数上。下一行看到的是更新后的参数。</td></tr>
 </tbody>
 </table>
 </div>
-<p>这个命名细节解释了为什么源码中使用 <code>+=</code>。如果再人为减去 <code>gradient</code> 的返回值，就会朝反方向更新。</p>
+<p>这个命名细节解释了为什么源码中使用 <code>+=</code>。如果再人为减去 <code>negativeGradient</code> 的返回值，就会朝反方向更新。</p>
 
-<h2 id="s2-4"><span>2.4</span>手算一条样本</h2>
+<h2 id="s6-4"><span>6.4</span>手算一条样本</h2>
 <p>选 <math><mi>x</mi><mo>=</mo><mn>2</mn><mo separator="true">,</mo><mi>t</mi><mo>=</mo><mn>9</mn></math>，从 <math><mi>w</mi><mo>=</mo><mi>b</mi><mo>=</mo><mn>0</mn></math> 开始。为便于观察，手算取 <math><mi>η</mi><mo>=</mo><mn>0.1</mn></math>。</p>
 <div class="table-wrap">
 <table>
@@ -83,7 +86,7 @@
 <tbody>
   <tr><td>原预测</td><td><math><mn>0</mn><mo>×</mo><mn>2</mn><mo>+</mo><mn>0</mn><mo>=</mo><mn>0</mn></math></td></tr>
   <tr><td>残差与损失</td><td><math><mi>r</mi><mo>=</mo><mo>−</mo><mn>9</mn><mo separator="true">,</mo><mtext> </mtext><mi>L</mi><mo>=</mo><mn>9</mn></math></td></tr>
-  <tr><td><code>gradient</code> 的返回值</td><td><math><mo stretchy="false">(</mo><mn>2</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">)</mo></math></td></tr>
+  <tr><td><code>negativeGradient</code> 的返回值</td><td><math><mo stretchy="false">(</mo><mn>2</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">)</mo></math></td></tr>
   <tr><td>更新后的参数</td><td><math><mi>w</mi><mo>=</mo><mn>0.2</mn><mo separator="true">,</mo><mtext> </mtext><mi>b</mi><mo>=</mo><mn>0.1</mn></math></td></tr>
   <tr><td>新预测和损失</td><td><math><mover accent="true"><mi>y</mi><mo>ˆ</mo></mover><mo>=</mo><mn>0.5</mn><mo separator="true">,</mo><mtext> </mtext><mi>L</mi><mo>=</mo><mn>8.5</mn></math></td></tr>
 </tbody>
@@ -91,14 +94,14 @@
 </div>
 <p>再选一个 <math><mi>x</mi><mo>=</mo><mn>0</mn></math> 的样本，权重分量恒为 0，只有偏置可以更新。如果训练集中所有输入都为 0，任意斜率都会产生相同预测。数据本身决定了哪些参数可以被识别。</p>
 
-<h2 id="s2-5"><span>2.5</span>为什么测试里的学习率这么小</h2>
-<p>测试从 <math><mo stretchy="false">[</mo><mn>0</mn><mo separator="true">,</mo><mn>100</mn><mo stretchy="false">)</mo></math> 随机采样，每轮生成 200 个点，共 100 轮，使用学习率 0.001。一次更新对同一个输入的预测改变量为</p>
+<h2 id="s6-5"><span>6.5</span>为什么测试里的学习率这么小</h2>
+<p>测试从 <math><mo stretchy="false">[</mo><mn>0</mn><mo separator="true">,</mo><mn>100</mn><mo stretchy="false">)</mo></math> 随机采样，每轮生成 200 个点，共 100 轮，使用学习率 0.001。权重的调整量还要乘一次输入才能影响预测，所以有两个 x 相乘。偏置的调整量直接加到预测上，贡献括号里的 1。用 Δ 表示新值减旧值，一次更新对同一输入的预测改变量为</p>
 <div class="equation">
   <math display="block"><mi mathvariant="normal">Δ</mi><mover accent="true"><mi>y</mi><mo>ˆ</mo></mover><mo>=</mo><mo>−</mo><mi>η</mi><mtext> </mtext><mi mathvariant="normal">sign</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>.</mo></math>
 </div>
 <p><math><mi>x</mi><mo>=</mo><mn>90</mn></math> 时，非零残差会使输出移动 8.101。即使已经很接近目标，也可能跨过它。这是绝对误差配合固定步长的一个特点。观察日志中的 <code>W</code> 和 <code>B</code>，最后几位来回变化并不奇怪。测试用 Java 的 <code>assert</code> 检查两个参数各自与 3 的距离是否小于 0.1。直接运行 Java 时要启用 <code>-ea</code> 才会执行这两条断言。</p>
 
-<h2 id="s2-6"><span>2.6</span>练习</h2>
+<h2 id="s6-6"><span>6.6</span>练习</h2>
 <ol>
 <li>对样本 <math><mi>x</mi><mo>=</mo><mo>−</mo><mn>2</mn><mo separator="true">,</mo><mi>t</mi><mo>=</mo><mo>−</mo><mn>3</mn></math>，从零参数出发，取 <math><mi>η</mi><mo>=</mo><mn>0.1</mn></math>，写出更新结果。</li>
 <li>若损失换成 <math><mi>L</mi><mo>=</mo><msup><mi>r</mi><mn>2</mn></msup><mi mathvariant="normal">/</mi><mn>2</mn></math>，应该怎样改动更新方向？它在残差接近零时有什么不同？</li>
@@ -107,14 +110,14 @@
 <summary>参考解答</summary>
 <ol>
 <li><math><mi>r</mi><mo>=</mo><mn>3</mn></math>，返回方向为 <math><mo stretchy="false">(</mo><mn>2</mn><mo separator="true">,</mo><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></math>，所以 <math><mi>w</mi><mo>=</mo><mn>0.2</mn><mo separator="true">,</mo><mi>b</mi><mo>=</mo><mo>−</mo><mn>0.1</mn></math>，新预测为 <math><mo>−</mo><mn>0.5</mn></math>。</li>
-<li>因为 <math><mi mathvariant="normal">d</mi><mo stretchy="false">(</mo><msup><mi>r</mi><mn>2</mn></msup><mi mathvariant="normal">/</mi><mn>2</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mi mathvariant="normal">d</mi><mi>r</mi><mo>=</mo><mi>r</mi></math>，方向变成 <math><mo stretchy="false">(</mo><mo>−</mo><mi>r</mi><mi>x</mi><mo separator="true">,</mo><mo>−</mo><mi>r</mi><mo stretchy="false">)</mo></math>。靠近零时步长随残差减小。第 5 章会用到这一点。</li>
+<li>因为 <math><mi mathvariant="normal">d</mi><mo stretchy="false">(</mo><msup><mi>r</mi><mn>2</mn></msup><mi mathvariant="normal">/</mi><mn>2</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mi mathvariant="normal">d</mi><mi>r</mi><mo>=</mo><mi>r</mi></math>，方向变成 <math><mo stretchy="false">(</mo><mo>−</mo><mi>r</mi><mi>x</mi><mo separator="true">,</mo><mo>−</mo><mi>r</mi><mo stretchy="false">)</mo></math>。靠近零时步长随残差减小。第 8 章会用到这一点。</li>
 </ol>
 </details>
 </article>
 
 <nav class="pager" aria-label="章节导航">
-  <a href="01-learning.html" rel="prev"><span>← 上一章</span>从七段数码管认识监督学习</a>
-  <a href="03-sigmoid.html" rel="next"><span>下一章 →</span>Sigmoid、导数与链式法则</a>
+  <a href="04-forward.html" rel="prev"><span>← 上一章</span>全连接网络的前向计算</a>
+  <a href="03-sigmoid.html" rel="next"><span>下一章 →</span>Sigmoid 的变化率与链式法则</a>
 </nav>
 </main>
 </div>

@@ -3,7 +3,8 @@ package com.luoxq.ann.app;
 import com.luoxq.ann.DataRecord;
 
 import java.io.DataInputStream;
-import java.util.Random;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.zip.GZIPInputStream;
 
 /**
@@ -18,13 +19,7 @@ public class Mnist {
     DataRecord[] testSet;
 
     public void shuffle() {
-        Random rand = new Random();
-        for (int i = 0; i < trainingSet.length; i++) {
-            int x = rand.nextInt(trainingSet.length);
-            DataRecord d = trainingSet[i];
-            trainingSet[i] = trainingSet[x];
-            trainingSet[x] = trainingSet[i];
-        }
+        Collections.shuffle(Arrays.asList(trainingSet));
     }
 
     public DataRecord getTrainingData(int idx) {
@@ -67,20 +62,20 @@ public class Mnist {
         for (int i = 0; i < len; i++) {
             data[i] = new DataRecord();
             data[i].label = Integer.toString(0xff & labels[i]);
-            data[i].input = dataToInput(images[i]);
-            data[i].output = labelToOutput(labels[i]);
-            data[i].maxIndex = labels[i];
+            data[i].input = normalizePixels(images[i]);
+            data[i].targetOutput = oneHotTarget(labels[i]);
+            data[i].targetIndex = labels[i];
         }
         return data;
     }
 
-    private double[] labelToOutput(byte label) {
+    private double[] oneHotTarget(byte label) {
         double[] o = new double[10];
         o[label] = 1;
         return o;
     }
 
-    private double[] dataToInput(byte[] b) {
+    private double[] normalizePixels(byte[] b) {
         double[] d = new double[b.length];
         for (int i = 0; i < b.length; i++) {
             d[i] = (b[i] & 0xff) / 255.0;

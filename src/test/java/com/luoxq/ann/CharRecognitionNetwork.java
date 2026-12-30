@@ -68,16 +68,16 @@ public class CharRecognitionNetwork implements Serializable {
         out[index] = 1.0;
         DataRecord record = new DataRecord();
         record.input = in;
-        record.output = out;
+        record.targetOutput = out;
         record.label = "" + ch;
-        record.maxIndex = index;
+        record.targetIndex = index;
         data.add(record);
     }
 
     public void printRecord(DataRecord dr) {
         double[] in = dr.input;
         System.out.printf(Locale.ROOT, "Character '%s' | Class index %d | 30 x 30 (# = input below 0.5)%n",
-                dr.label, dr.maxIndex);
+                dr.label, dr.targetIndex);
         StringBuilder sb = new StringBuilder();
         for (int y = 0; y < 30; y++) {
             for (int x = 0; x < 30; x++) {
@@ -113,12 +113,12 @@ public class CharRecognitionNetwork implements Serializable {
         for (DataRecord r : trainingData) {
             if (r.correct && skipCorrect) {
             } else {
-                nn.train(r.input, r.output);
+                nn.train(r.input, r.targetOutput);
             }
         }
     }
 
-    public int cherryPick(int count) {
+    public int sampleTrainingDataWithReplacement(int count) {
         if (allTrainingData != null && allTrainingData.size() > 0) {
             trainingData = new ArrayList<>();
             Random rand = new Random(System.currentTimeMillis());
@@ -131,17 +131,7 @@ public class CharRecognitionNetwork implements Serializable {
     }
 
     public void shuffleTrainingData() {
-        List<DataRecord> trainingData = this.allTrainingData;
-        DataRecord[] array = new DataRecord[trainingData.size()];
-        array = trainingData.toArray(array);
-        Random rand = new Random(System.currentTimeMillis());
-        for (int i = 0; i < trainingData.size(); i++) {
-            int a = rand.nextInt(trainingData.size());
-            int b = rand.nextInt(trainingData.size());
-            DataRecord tmp = array[a];
-            array[a] = array[b];
-            array[b] = tmp;
-        }
+        Collections.shuffle(trainingData);
     }
 
     public double testWithTrainingData() {
@@ -158,8 +148,8 @@ public class CharRecognitionNetwork implements Serializable {
         int wrong = 0;
         for (DataRecord r : data) {
             char c = recognize(r.input);
-            char expect = chars.charAt(r.maxIndex);
-            if (c == expect) {
+            char expectedCharacter = chars.charAt(r.targetIndex);
+            if (c == expectedCharacter) {
                 r.correct = true;
                 correct++;
             } else {

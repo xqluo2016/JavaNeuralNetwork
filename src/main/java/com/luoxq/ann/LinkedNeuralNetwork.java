@@ -18,29 +18,29 @@ public class LinkedNeuralNetwork implements NeuralNetwork {
     }
 
     @Override
-    public double[] feedforward(double[] in) {
-        double[] out = in;
+    public double[] feedforward(double[] input) {
+        double[] output = input;
         for (NeuralNetwork n : networks) {
-            out = n.feedforward(out);
+            output = n.feedforward(output);
         }
-        return out;
+        return output;
     }
 
     @Override
-    public double[] train(double[] in, double[] expect) {
-        double[] out = feedforward(in);
-        double[] delta = Math.sub(expect, out);
-        return train(delta);
+    public double[] train(double[] input, double[] expected) {
+        double[] output = feedforward(input);
+        double[] outputSignal = Math.sub(expected, output);
+        return train(outputSignal);
     }
 
     @Override
-    public double[] train(double[] cost) {
-        double[] delta = cost;
+    public double[] train(double[] outputSignal) {
+        double[] signal = outputSignal;
         for (int i = networks.length - 1; i >= 0; i--) {
             NeuralNetwork n = networks[i];
-            delta = n.train(delta);
+            signal = n.train(signal);
         }
-        return delta;
+        return signal;
     }
 
     @Override
@@ -84,10 +84,10 @@ public class LinkedNeuralNetwork implements NeuralNetwork {
     }
 
     @Override
-    public String toJson() {
+    public String describeNetwork() {
         StringBuilder buf = new StringBuilder("{class: '" + this.getClass().getName() + "', networks:[");
         for (NeuralNetwork n : networks) {
-            buf.append(n.toJson()).append(",");
+            buf.append(n.describeNetwork()).append(",");
         }
         if (buf.charAt(buf.length() - 1) == ',') {
             buf.setLength(buf.length() - 1);

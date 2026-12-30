@@ -70,7 +70,7 @@ public class SigmoidNeuralNetwork implements NeuralNetwork {
         return layers;
     }
 
-    public String toJson() {
+    public String describeNetwork() {
         return "{type:'" + this.getClass().getName() + "', shape:" + Arrays.toString(shape) + ",weights:"
                 + Arrays.deepToString(weights) + ",b:" + Arrays.deepToString(bias) + "}";
     }
@@ -87,47 +87,49 @@ public class SigmoidNeuralNetwork implements NeuralNetwork {
     }
 
     @Override
-    public double[] feedforward(double[] in) {
-        zs[0] = xs[0] = in;
+    public double[] feedforward(double[] input) {
+        zs[0] = xs[0] = input;
         for (int i = 1; i < layers; i++) {
-            zs[i] = add(wx(xs[i - 1], weights[i]), bias[i]);
+            zs[i] = add(weightedSums(xs[i - 1], weights[i]), bias[i]);
             xs[i] = sigmoid(zs[i]);
         }
         return xs[layers - 1];
     }
 
 
-    double[] wx(double[] x, double[][] weight) {
-        int numberOfNeron = weight.length;
-        double[] wx = new double[numberOfNeron];
-        for (int i = 0; i < numberOfNeron; i++) {
-            wx[i] = dot(weight[i], x);//SUM(w*x)
+    double[] weightedSums(double[] x, double[][] weight) {
+        int neuronCount = weight.length;
+        double[] sums = new double[neuronCount];
+        for (int i = 0; i < neuronCount; i++) {
+            sums[i] = dot(weight[i], x);
         }
-        return wx;
+        return sums;
     }
 
     @Override
-    public double[] train(double[] in, double[] expect) {
-        double[] y = feedforward(in);
-        double[] cost = sub(expect, y);
-        return train(cost);
+    public double[] train(double[] input, double[] expected) {
+        double[] output = feedforward(input);
+        double[] outputSignal = sub(expected, output);
+        return train(outputSignal);
     }
 
-    public double[] train(double[] cost) {
-        double[][][] dw = new double[layers][][];
-        double[][] db = new double[layers][];
-        dw[0] = new double[0][0];
-        db[0] = new double[0];
+    @Override
+    public double[] train(double[] outputSignal) {
+        double[] signal = outputSignal;
+        double[][][] weightDirections = new double[layers][][];
+        double[][] biasDirections = new double[layers][];
+        weightDirections[0] = new double[0][0];
+        biasDirections[0] = new double[0];
         for (int i = layers - 1; i > 0; i--) {
-            double[] sp = signmoidPrime(zs[i]);
-            cost = mul(cost, sp);
-            dw[i] = dw(xs[i - 1], cost);
-            db[i] = cost;
-            cost = dx(weights[i], cost);
+            double[] slopes = sigmoidPrime(zs[i]);
+            double[] delta = mul(signal, slopes);
+            weightDirections[i] = weightUpdateDirection(xs[i - 1], delta);
+            biasDirections[i] = delta;
+            signal = propagateSignal(weights[i], delta);
         }
-        weights = add(weights, mul(dw, learningRate));
-        bias = add(bias, mul(db, learningRate));
-        return cost;
+        weights = add(weights, mul(weightDirections, learningRate));
+        bias = add(bias, mul(biasDirections, learningRate));
+        return signal;
     }
 
     @Override
@@ -148,31 +150,31 @@ public class SigmoidNeuralNetwork implements NeuralNetwork {
         this.learningRate = learningRate;
     }
 
-    //derivative of x is w*c and sum for each x
-    double[] dx(double[][] w, double[] c) {
-        int numberOfX = w[0].length;
-        double[] v = new double[numberOfX];
-        for (int i = 0; i < numberOfX; i++) {
-            for (int j = 0; j < c.length; j++) {
-                v[i] += w[j][i] * c[j];
+    // 按输入位置汇总各神经元传回的信号。
+    double[] propagateSignal(double[][] w, double[] delta) {
+        int inputCount = w[0].length;
+        double[] inputSignal = new double[inputCount];
+        for (int i = 0; i < inputCount; i++) {
+            for (int j = 0; j < delta.length; j++) {
+                inputSignal[i] += w[j][i] * delta[j];
             }
         }
-        return v;
+        return inputSignal;
     }
 
-    //derivative of w is x*c for each c and each x
-    double[][] dw(double[] x, double[] c) {
-        int numberOfNeuron = c.length;
-        int numberOfIn = x.length;
-        double[][] dw = new double[numberOfNeuron][numberOfIn];
-        for (int neuron = 0; neuron < numberOfNeuron; neuron++) {
-            double[] dwn = dw[neuron];
-            double cn = c[neuron];
-            for (int input = 0; input < numberOfIn; input++) {
-                dwn[input] = cn * x[input];
+    // 每行是一个神经元的权重更新方向，尚未乘学习率。
+    double[][] weightUpdateDirection(double[] x, double[] delta) {
+        int neuronCount = delta.length;
+        int inputCount = x.length;
+        double[][] directions = new double[neuronCount][inputCount];
+        for (int neuron = 0; neuron < neuronCount; neuron++) {
+            double[] row = directions[neuron];
+            double neuronSignal = delta[neuron];
+            for (int input = 0; input < inputCount; input++) {
+                row[input] = neuronSignal * x[input];
             }
         }
-        return dw;
+        return directions;
     }
 
 

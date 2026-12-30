@@ -7,10 +7,10 @@ package com.luoxq.ann;
  */
 public abstract class AbstractNeuralNetwork implements NeuralNetwork {
 
-    public double[] train(double[] in, double[] expect) {
-        double[] out = feedforward(in);
-        double[] delta = Math.sub(expect, out);
-        return train(delta);
+    public double[] train(double[] input, double[] expected) {
+        double[] output = feedforward(input);
+        double[] outputSignal = Math.sub(expected, output);
+        return train(outputSignal);
     }
 
 }

@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>第 9 章　从字形到特征，再到跨字体识别 · 用 Java 学神经网络</title>
+  <title>第 12 章　从字形到特征，再到跨字体识别 · 用 Java 学神经网络</title>
   <link rel="stylesheet" href="book.css">
+  <script src="repository-links.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -16,23 +17,23 @@
 <aside>
   <a class="volume" href="index.html#contents">目录　第一卷 · 全连接网络</a>
   <nav aria-label="页内目录">
-    <a href="#s9-1"><span>9.1</span>先定评估问题，再生成样本</a>
-    <a href="#s9-2"><span>9.2</span>怎样把 2,500 个像素压缩为 176 个特征</a>
-    <a href="#s9-3"><span>9.3</span>训练集和测试集怎样共享同一个坐标系</a>
-    <a href="#s9-4"><span>9.4</span>读一次真实训练</a>
-    <a href="#s9-5"><span>9.5</span>区分项目中的三个图像任务</a>
-    <a href="#s9-6"><span>9.6</span>练习</a>
+    <a href="#s12-1"><span>12.1</span>先定评估问题，再生成样本</a>
+    <a href="#s12-2"><span>12.2</span>怎样把 2,500 个像素压缩为 176 个特征</a>
+    <a href="#s12-3"><span>12.3</span>训练集和测试集怎样共享同一个坐标系</a>
+    <a href="#s12-4"><span>12.4</span>读一次真实训练</a>
+    <a href="#s12-5"><span>12.5</span>区分项目中的三个图像任务</a>
+    <a href="#s12-6"><span>12.6</span>练习</a>
   </nav>
 </aside>
 <main id="main">
 <article>
 <div class="opening">
-  <div class="kicker">第 9 章</div>
+  <div class="kicker">第 12 章</div>
   <h1>从字形到特征，再到跨字体识别</h1>
 </div>
 <p class="lead">同一字号的两个字母 A，可能一个窄而高，另一个宽而低。全连接层把每个位置当成独立的输入。若一条竖线整体向右移动了两个像素，旧位置上的权重不能自动跟着它移动。设计输入特征，就是决定希望网络忽略哪些变化、保留哪些差别。</p>
 
-<h2 id="s9-1"><span>9.1</span>先定评估问题，再生成样本</h2>
+<h2 id="s12-1"><span>12.1</span>先定评估问题，再生成样本</h2>
 <p>用许多款字体训练后，模型能否读出另一款字体里的单个字符？若把一种字体的常规体放进测试集、几乎一样的另一套字形放进训练集，结果就很难回答这个问题。</p>
 <p><a href="../../src/main/java/com/luoxq/ann/app/FontSampleGenerator.java">FontSampleGenerator</a> 按下面的规则准备数据。</p>
 <ol>
@@ -43,7 +44,7 @@
 </ol>
 <p><a href="../../src/main/resources/font-train.bin.gz">训练文件</a>有 399 款字体、37,905 个样本，<a href="../../src/main/resources/font-test.bin.gz">测试文件</a>有一款字体、95 个样本。重复检测以整款字体为单位，个别字符相同很正常，例如空格。</p>
 
-<h2 id="s9-2"><span>9.2</span>怎样把 2,500 个像素压缩为 176 个特征</h2>
+<h2 id="s12-2"><span>12.2</span>怎样把 2,500 个像素压缩为 176 个特征</h2>
 <p>计算集中在 <a href="../../src/main/java/com/luoxq/ann/app/GlyphFeatures.java">GlyphFeatures.features</a>。可以拿减号和下划线作一对贯穿全流程的样本。</p>
 <div class="table-wrap">
 <table class="glyphs">
@@ -56,7 +57,7 @@
 </div>
 <p><strong>定位边界。</strong> 遍历亮度大于 0.1 的像素，求最左、最右、最上和最下的位置。左右都包含在图像内，因此宽度是 <code>right - left + 1</code>。若没有像素越过阈值，立即返回全零向量。这使空格有明确的表示，也避开了除以零。</p>
 <p><strong>面积缩放。</strong> 把裁出的矩形映射到 <math><mn>12</mn><mo>×</mo><mn>12</mn></math> 的网格。原图中的一个像素可能跨过目标格边界。代码计算水平重叠长度 <code>dx</code> 和垂直重叠长度 <code>dy</code>，给每个格子累加 <code>value * dx * dy</code>。这就像按落在格子内的面积分配墨水。若只在每格中心取一个点，很细的笔画可能恰好落在采样点之间。</p>
-<p><strong>统一笔画强度。</strong> 把 144 个累加结果排成向量 <math><mi>p</mi></math>。它的欧氏长度为 <math><mo stretchy="false">∥</mo><mi>p</mi><msub><mo stretchy="false">∥</mo><mn>2</mn></msub><mo>=</mo><msqrt><mrow><msub><mo>∑</mo><mi>i</mi></msub><msubsup><mi>p</mi><mi>i</mi><mn>2</mn></msubsup></mrow></msqrt></math>。对非空字形，程序计算</p>
+<p><strong>统一笔画强度。</strong> 把 144 个累加结果排成向量 <math><mi>p</mi></math>。想象只有两项，把它们当作直角三角形的两条直角边。勾股定理给出斜边长度。推广到 144 项，仍是把每项平方、相加、开平方。它的欧氏长度为 <math><mo stretchy="false">∥</mo><mi>p</mi><msub><mo stretchy="false">∥</mo><mn>2</mn></msub><mo>=</mo><msqrt><mrow><msub><mo>∑</mo><mi>i</mi></msub><msubsup><mi>p</mi><mi>i</mi><mn>2</mn></msubsup></mrow></msqrt></math>。对非空字形，程序计算</p>
 <div class="equation">
   <math display="block"><mi>u</mi><mo>=</mo><mfrac><mrow><mn>5</mn><mi>p</mi></mrow><mrow><mo stretchy="false">∥</mo><mi>p</mi><msub><mo stretchy="false">∥</mo><mn>2</mn></msub></mrow></mfrac><mo>.</mo></math>
 </div>
@@ -71,7 +72,7 @@
 </div>
 <p>若 <math><mn>7</mn><msub><mi>q</mi><mi>k</mi></msub><mo>=</mo><mn>3</mn></math>，第 3 个下标的响应为 1，相邻两项约为 0.368。位置略微变化时，多个响应连续变化。这种平滑编码用 32 个数表示四个几何量。它们与前面的 144 项拼接，得到 176 个输入。长度为 5 的约束只适用于前 144 项。</p>
 
-<h2 id="s9-3"><span>9.3</span>训练集和测试集怎样共享同一个坐标系</h2>
+<h2 id="s12-3"><span>12.3</span>训练集和测试集怎样共享同一个坐标系</h2>
 <p><a href="../../src/main/java/com/luoxq/ann/app/FontDataset.java">FontDataset</a> 从压缩文件读取字体名称、家族、字符标签和单精度特征，恢复 <code>DataRecord</code>。文件保存的是特征，无法从中精确恢复原始像素。</p>
 <p><a href="../../src/main/java/com/luoxq/ann/app/FontRecognizer.java">FontRecognizer.loadData</a> 读取两份文件后，仅用训练样本计算每一维的均值。设 <math><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></math> 是第 <math><mi>i</mi></math> 个训练样本的第 <math><mi>j</mi></math> 维特征。</p>
 <div class="equation">
@@ -81,12 +82,12 @@
 <p>若训练样本某列为 1、3、5，训练均值就是 3。转换后为 −2、0、2。测试样本该列为 4 时，应得到 1。若单独用一个测试样本估计均值，该特征就会变成 0，偏离训练时使用的参考点。</p>
 <p>缩放笔画强度处理的是<strong>一个样本内</strong>的亮度差异。减去均值处理的是<strong>不同样本间</strong>每列的共同偏移。两者的计算方向不同。空格的原始特征为零，减去均值后得到 <math><mo>−</mo><mi>μ</mi></math>。</p>
 
-<h2 id="s9-4"><span>9.4</span>读一次真实训练</h2>
+<h2 id="s12-4"><span>12.4</span>读一次真实训练</h2>
 <p>在 <a href="../../src/test/java/com/luoxq/ann/FontRecognizerTest.java">FontRecognizerTest</a> 中，<code>loadsSeparateFontFeatures()</code> 默认检查数据。要训练，按<a href="../experiments.md#复现说明">复现说明</a>单独启用 <code>test()</code>。正式网络接收 176 个特征，经 192 个隐藏神经元给出 95 个分数。</p>
-<p><code>train</code> 每轮打乱训练索引。对于每个样本，它先用当前参数预测，只有类别错误时才调用 <code>nn.train(input, d.output)</code>。因此，<strong>样本访问次数与参数更新次数不同</strong>。一个在轮初预测正确的样本，可能在本轮后半段因为其他样本的更新而改变预测。轮末的训练错误数也不能用来反推本轮更新次数。</p>
+<p><code>train</code> 每轮打乱训练索引。对于每个样本，它先用当前参数预测，只有类别错误时才调用 <code>nn.train(input, d.targetOutput)</code>。因此，<strong>样本访问次数与参数更新次数不同</strong>。一个在轮初预测正确的样本，可能在本轮后半段因为其他样本的更新而改变预测。轮末的训练错误数也不能用来反推本轮更新次数。</p>
 <p>在<a href="../experiments.md#训练与结果">记录的一次训练</a>中，第 7 轮训练准确率为 93.19%，测试正确 94/95。第 8 轮训练准确率为 92.89%，测试正确 95/95。训练集包含数百种不同的字形风格。测试集只含固定位置和字号的 Verdana。样本难度、数据量和更新规则都可能造成这种波动。</p>
 
-<h2 id="s9-5"><span>9.5</span>区分项目中的三个图像任务</h2>
+<h2 id="s12-5"><span>12.5</span>区分项目中的三个图像任务</h2>
 <div class="table-wrap">
 <table>
 <thead>
@@ -100,7 +101,7 @@
 </table>
 </div>
 
-<h2 id="s9-6"><span>9.6</span>练习</h2>
+<h2 id="s12-6"><span>12.6</span>练习</h2>
 <ol>
 <li>字符 <code>0</code> 的 ASCII 编码是 48，<code>a</code> 的编码是 97。在 95 类实验中分别对应什么下标？在 36 类实验中呢？</li>
 <li>如果以后增加随机平移增强，应先划分字体还是先把所有增强图片打乱后切分？</li>

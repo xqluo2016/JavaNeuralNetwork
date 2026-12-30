@@ -99,7 +99,7 @@ public class MnistTest {
             for (int sample = 0; sample < data.length; sample++) {
                 DataRecord row = data[sample];
                 if (!row.correct)
-                    nn.train(row.input, row.output);
+                    nn.train(row.input, row.targetOutput);
             }
             double seconds = (System.nanoTime() - start) / 1_000_000_000.0;
             int correct = test(nn, testData);
@@ -124,7 +124,7 @@ public class MnistTest {
         int correct = 0;
         for (int sample = 0; sample < data.length; sample++) {
             DataRecord row = data[sample];
-            if (maxIndex(nn.feedforward(row.input)) == row.maxIndex) {
+            if (maxIndex(nn.feedforward(row.input)) == row.targetIndex) {
                 correct++;
                 row.correct = true;
             } else {

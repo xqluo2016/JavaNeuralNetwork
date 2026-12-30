@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>第 10 章　ReLU、Softmax 与交叉熵 · 用 Java 学神经网络</title>
+  <title>第 13 章　ReLU、Softmax 与交叉熵 · 用 Java 学神经网络</title>
   <link rel="stylesheet" href="book.css">
+  <script src="repository-links.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -16,23 +17,23 @@
 <aside>
   <a class="volume" href="index.html#contents">目录　第一卷 · 全连接网络</a>
   <nav aria-label="页内目录">
-    <a href="#s10-1"><span>10.1</span>隐藏层的 ReLU</a>
-    <a href="#s10-2"><span>10.2</span>ReLU 的初始化尺度</a>
-    <a href="#s10-3"><span>10.3</span>把一列分数转换为概率</a>
-    <a href="#s10-4"><span>10.4</span>交叉熵为什么能简化求导</a>
-    <a href="#s10-5"><span>10.5</span>对照两条训练路径</a>
-    <a href="#s10-6"><span>10.6</span>练习</a>
+    <a href="#s13-1"><span>13.1</span>隐藏层的 ReLU</a>
+    <a href="#s13-2"><span>13.2</span>ReLU 的初始化尺度</a>
+    <a href="#s13-3"><span>13.3</span>把一列分数转换为概率</a>
+    <a href="#s13-4"><span>13.4</span>交叉熵为什么能简化求导</a>
+    <a href="#s13-5"><span>13.5</span>对照两条训练路径</a>
+    <a href="#s13-6"><span>13.6</span>练习</a>
   </nav>
 </aside>
 <main id="main">
 <article>
 <div class="opening">
-  <div class="kicker">第 10 章</div>
+  <div class="kicker">第 13 章</div>
   <h1>ReLU、Softmax 与交叉熵</h1>
 </div>
 <p class="lead">上一章的正式识别器使用 Sigmoid 网络。若每张图恰好属于一个类别，怎样让类别彼此竞争？测试目录里的对照实现 <a href="../../src/test/java/com/luoxq/ann/app/GlyphClassifier.java">GlyphClassifier</a> 给出了一种做法。</p>
 
-<h2 id="s10-1"><span>10.1</span>隐藏层的 ReLU</h2>
+<h2 id="s13-1"><span>13.1</span>隐藏层的 ReLU</h2>
 <p>线性整流函数 ReLU 定义为</p>
 <div class="equation">
   <math display="block"><mi>a</mi><mo>=</mo><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mi>z</mi><mo stretchy="false">)</mo><mo separator="true">,</mo></math>
@@ -42,14 +43,15 @@
 <p>在 <code>predict</code> 里，偏置先复制到输出缓存，随后累加每个输入的贡献，最后只对隐藏层做 <code>Math.max(0, out[j])</code>。输入值为零时，相应贡献恒为零，代码跳过这一次乘法。</p>
 <p>这套实现把权重存在一维数组。若有 <math><mi>m</mi></math> 个输出，从第 <math><mi>i</mi></math> 个输入到第 <math><mi>j</mi></math> 个输出的权重位于 <code>weights[l][i * m + j]</code>。同一条连接在 <code>SigmoidNeuralNetwork</code> 中写作 <code>weights[l][j][i]</code>。比较两种代码时要按连接含义对齐，不能直接逐下标比较。</p>
 
-<h2 id="s10-2"><span>10.2</span>ReLU 的初始化尺度</h2>
+<h2 id="s13-2"><span>13.2</span>ReLU 的初始化尺度</h2>
 <p>假设 <math><mi>z</mi></math> 的分布关于零对称，那么其平方的期望恰好一半来自正区间。截断负半轴后，</p>
 <div class="equation">
   <math display="block"><mi>E</mi><mo stretchy="false">[</mo><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mi>z</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo stretchy="false">]</mo><mo>=</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>E</mi><mo stretchy="false">[</mo><msup><mi>z</mi><mn>2</mn></msup><mo stretchy="false">]</mo><mo>.</mo></math>
 </div>
-<p>沿用第 7 章的近似，若每个输入的二阶矩约为 <math><mi>q</mi></math>，则激活后约为 <math><mi>n</mi><mi>v</mi><mi>q</mi><mi mathvariant="normal">/</mi><mn>2</mn></math>。希望它和 <math><mi>q</mi></math> 同量级，取 <math><mi>v</mi><mo>=</mo><mn>2</mn><mi mathvariant="normal">/</mi><mi>n</mi></math>，标准差为 <math><msqrt><mrow><mn>2</mn><mi mathvariant="normal">/</mi><mi>n</mi></mrow></msqrt></math>。这种选择通常称为 He 初始化。<code>GlyphClassifier</code> 的构造函数对所有权重层都用这一尺度，包括最后的线性输出层。上面的推导针对的是带 ReLU 的隐藏层。</p>
+<p>沿用第 10 章的近似，若每个输入的二阶矩约为 <math><mi>q</mi></math>，则激活后约为 <math><mi>n</mi><mi>v</mi><mi>q</mi><mi mathvariant="normal">/</mi><mn>2</mn></math>。希望它和 <math><mi>q</mi></math> 同量级，取 <math><mi>v</mi><mo>=</mo><mn>2</mn><mi mathvariant="normal">/</mi><mi>n</mi></math>，标准差为 <math><msqrt><mrow><mn>2</mn><mi mathvariant="normal">/</mi><mi>n</mi></mrow></msqrt></math>。这种选择通常称为 He 初始化。<code>GlyphClassifier</code> 的构造函数对所有权重层都用这一尺度，包括最后的线性输出层。上面的推导针对的是带 ReLU 的隐藏层。</p>
 
-<h2 id="s10-3"><span>10.3</span>把一列分数转换为概率</h2>
+<h2 id="s13-3"><span>13.3</span>把一列分数转换为概率</h2>
+<p>假如三类各有 4、2、1 张票，除以总票数 7 就得到了三个占比。网络的分数可能为负，不能直接当票数。先用指数把分数变成正数，再照这个办法求占比。exp(x) 就是第 3 章的 e 的 x 次方。</p>
 <p>输出层直接给出一组实数 <math><msub><mi>s</mi><mi>j</mi></msub></math>，常称为 logits。它们可以为负，也没有和为 1 的约束。Softmax 把它们变成归一化概率。</p>
 <div class="equation">
   <math display="block"><msub><mi>p</mi><mi>j</mi></msub><mo>=</mo><mfrac><mrow><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>s</mi><mi>j</mi></msub><mo stretchy="false">)</mo></mrow><mrow><munder><mo>∑</mo><mi>k</mi></munder><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>s</mi><mi>k</mi></msub><mo stretchy="false">)</mo></mrow></mfrac><mo>.</mo></math>
@@ -70,11 +72,13 @@
 <p>舍入后的和可能稍偏离 1。平移后至少有一项指数为 1，其余都不大于 1。即使换成 <math><mo stretchy="false">(</mo><mn>1002</mn><mo separator="true">,</mo><mn>1001</mn><mo separator="true">,</mo><mn>1000</mn><mo stretchy="false">)</mo></math>，仍可稳定地得到相同结果。</p>
 <p>指数函数严格递增，各项共用一个正分母，故分数与概率的最大下标相同。<code>predict</code> 只返回最优下标，计算到原始分数即可。<code>train</code> 则需要每一类的概率来更新参数。</p>
 
-<h2 id="s10-4"><span>10.4</span>交叉熵为什么能简化求导</h2>
+<h2 id="s13-4"><span>13.4</span>交叉熵为什么能简化求导</h2>
+<p>给正确类别的概率越低，代价应该越高。自然对数 ln 会把相乘变成相加。正确类别的概率从 1 减半到 0.5，再减半到 0.25，负对数就从 0 增到约 0.693，再到 1.386。每减半一次，代价就增加同样多。</p>
 <p>若真实类别为 <math><mi>c</mi></math>，交叉熵损失为</p>
 <div class="equation">
   <math display="block"><mi>L</mi><mo>=</mo><mo>−</mo><mi>ln</mi><mo>⁡</mo><msub><mi>p</mi><mi>c</mi></msub><mo>=</mo><mo>−</mo><msub><mi>s</mi><mi>c</mi></msub><mo>+</mo><mi>ln</mi><mo>⁡</mo><munder><mo>∑</mo><mi>k</mi></munder><msup><mi>e</mi><msub><mi>s</mi><mi>k</mi></msub></msup><mo>.</mo></math>
 </div>
+<p>这里用到 ln u 的变化率 1/u。可以反过来想，若 u = eˣ，则 x = ln u。前一个换算的局部变化率为 u，倒着换算就是它的倒数。</p>
 <p>第一项对真实类别分数的导数为 −1，对其他分数的导数为 0。第二项先对对数求导得到分母的倒数，再乘上被求导的那一项的指数，结果正好等于 <math><msub><mi>p</mi><mi>j</mi></msub></math>。令 <math><mi>t</mi></math> 为独热目标，就有</p>
 <div class="equation">
   <math display="block"><mfrac><mrow><mi mathvariant="normal">∂</mi><mi>L</mi></mrow><mrow><mi mathvariant="normal">∂</mi><msub><mi>s</mi><mi>j</mi></msub></mrow></mfrac><mo>=</mo><msub><mi>p</mi><mi>j</mi></msub><mo>−</mo><msub><mi>t</mi><mi>j</mi></msub><mo>.</mo></math>
@@ -85,7 +89,7 @@
 </div>
 <p>最高的错误分数被向下推，正确类别被向上推。三个调整量之和为 0，正好对应 Softmax 对全体分数同步平移不敏感这一性质。训练实现直接计算梯度，并未把每条样本的对数损失打印出来。</p>
 
-<h2 id="s10-5"><span>10.5</span>对照两条训练路径</h2>
+<h2 id="s13-5"><span>13.5</span>对照两条训练路径</h2>
 <div class="table-wrap">
 <table>
 <thead>
@@ -103,7 +107,7 @@
 </div>
 <p>假设模型把真实类别的概率压到接近零。Softmax 交叉熵在该分数上的负梯度接近 1。独立 Sigmoid 配合半平方误差时，还要乘接近零的导数。这能解释两套计算在极端错误时的不同反应。不过两条路径还有许多差异，不能仅凭一次运行把效果归给激活函数。</p>
 
-<h2 id="s10-6"><span>10.6</span>练习</h2>
+<h2 id="s13-6"><span>13.6</span>练习</h2>
 <ol>
 <li>所有 95 个分数都相等时，正确类别的概率是多少？交叉熵是多少？</li>
 <li>如果标签改成“一张图片中同时有哪些字符”，还适合强制所有类别概率之和为 1 吗？</li>

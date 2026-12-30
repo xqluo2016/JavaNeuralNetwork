@@ -31,7 +31,7 @@ public class FontRecognizerTest {
     public void loadsSeparateFontFeatures() {
         FontRecognizer r = new FontRecognizer();
         r.loadData();
-        DataRecord[] training = r.getData();
+        DataRecord[] training = r.getTrainingData();
         DataRecord[] test = r.getTestData();
         assertEquals(CHARACTERS, test.length);
         assertTrue(training.length >= CHARACTERS);
@@ -58,7 +58,7 @@ public class FontRecognizerTest {
     public void checkFontCoverage() {
         FontSampleGenerator r = new FontSampleGenerator();
         r.loadData();
-        checkPixels(r.getData());
+        checkPixels(r.getTrainingData());
         checkPixels(r.getTestData());
         List<String> logical = Arrays.asList(Font.DIALOG, Font.DIALOG_INPUT, Font.SANS_SERIF,
                 Font.SERIF, Font.MONOSPACED);
@@ -75,17 +75,17 @@ public class FontRecognizerTest {
                 expected++;
             }
         }
-        assertEquals(expected - r.getDuplicateCount(), r.getData().length / CHARACTERS);
+        assertEquals(expected - r.getDuplicateCount(), r.getTrainingData().length / CHARACTERS);
     }
 
     private static void checkSamples(DataRecord[] samples) {
         for (int i = 0; i < samples.length; i++) {
             DataRecord d = samples[i];
             assertEquals(176, d.input.length);
-            assertEquals(i % CHARACTERS, d.maxIndex);
-            assertEquals(32 + d.maxIndex, d.label.charAt(0));
-            assertEquals(CHARACTERS, d.output.length);
-            assertEquals(1.0, d.output[d.maxIndex], 0.0);
+            assertEquals(i % CHARACTERS, d.targetIndex);
+            assertEquals(32 + d.targetIndex, d.label.charAt(0));
+            assertEquals(CHARACTERS, d.targetOutput.length);
+            assertEquals(1.0, d.targetOutput[d.targetIndex], 0.0);
             for (double feature : d.input) {
                 assertTrue(Double.isFinite(feature) && feature >= 0);
             }
@@ -96,9 +96,9 @@ public class FontRecognizerTest {
         boolean hasGray = false;
         for (int i = 0; i < samples.length; i++) {
             DataRecord sample = samples[i];
-            assertEquals(i % CHARACTERS, sample.maxIndex);
-            assertEquals(32 + sample.maxIndex, sample.label.charAt(0));
-            assertEquals(1.0, sample.output[sample.maxIndex], 0.0);
+            assertEquals(i % CHARACTERS, sample.targetIndex);
+            assertEquals(32 + sample.targetIndex, sample.label.charAt(0));
+            assertEquals(1.0, sample.targetOutput[sample.targetIndex], 0.0);
             assertEquals(SIZE * SIZE, sample.input.length);
             for (double pixel : sample.input) {
                 assertTrue(pixel >= 0 && pixel <= 1);
@@ -123,7 +123,7 @@ public class FontRecognizerTest {
     public void viewData() throws IOException {
         FontSampleGenerator r = new FontSampleGenerator();
         r.loadData();
-        DataRecord[] training = r.getData();
+        DataRecord[] training = r.getTrainingData();
         int columns = training.length / CHARACTERS + 1;
         BufferedImage img = new BufferedImage(SIZE * columns, SIZE * CHARACTERS, BufferedImage.TYPE_BYTE_GRAY);
         for (int col = 0; col < columns; col++) {

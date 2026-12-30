@@ -1,7 +1,5 @@
 package com.luoxq.ann;
 
-import java.util.Random;
-
 /**
  * 用单个神经元拟合一元线性函数 {@code f(x) = w * x + b}。
  * 训练时根据每个样本的预测误差调整权重 {@code w} 和偏置 {@code b}。
@@ -18,43 +16,35 @@ public class SingleLinearNeuron {
         this.b = bias;
     }
 
-    /**
-     * 激活函数。
-     * <p>
-     * The activation function.
-     */
+    /** 计算输入 x 对应的预测值。 */
     public double f(double x) {
         return w * x + b;
     }
 
     /**
-     * 损失函数。对参数x调用激活函数f，并计算结果与期望结果y的差值。
-     * <p>
-     * cost（loss) function.
-     * we use the difference between 'f(x)' and expected 'f(x)' - parameter 'y'.
+     * 返回带符号的残差 f(x) - y。训练使用的损失是该残差的绝对值。
      */
-    public double cost(double x, double y) {
+    public double residual(double x, double y) {
         return f(x) - y;
     }
 
-
-    public double[] gradient(double x, double y) {
-        double c = cost(x, y);
-        double sign = c==0? 0: c / Math.abs(c);
-        double dw = -x * sign;
-        double db = -1 * sign;
-        return new double[]{dw, db};
+    /** 返回绝对误差的负梯度，依次对应权重和偏置。残差为零时取零向量。 */
+    public double[] negativeGradient(double x, double y) {
+        double error = residual(x, y);
+        double sign = error == 0 ? 0 : error / Math.abs(error);
+        double weightDirection = -x * sign;
+        double biasDirection = -1 * sign;
+        return new double[]{weightDirection, biasDirection};
     }
 
-    public void train(double[][] data, double rate) {
+    public void train(double[][] data, double learningRate) {
         for (int i = 0; i < data.length; i++) {
             double x = data[i][0];
             double y = data[i][1];
-            double[] gradient = gradient(x, y);
-            w += gradient[0] * rate;
-            b += gradient[1] * rate;
+            double[] direction = negativeGradient(x, y);
+            w += direction[0] * learningRate;
+            b += direction[1] * learningRate;
         }
     }
-
 
 }

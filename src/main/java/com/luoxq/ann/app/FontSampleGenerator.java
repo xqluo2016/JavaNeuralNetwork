@@ -114,9 +114,9 @@ public class FontSampleGenerator {
             for (int i = 0; i < CLASSES; i++) {
                 DataRecord record = new DataRecord();
                 record.label = Character.toString((char) (FIRST + i));
-                record.maxIndex = i;
-                record.output = new double[CLASSES];
-                record.output[i] = 1;
+                record.targetIndex = i;
+                record.targetOutput = new double[CLASSES];
+                record.targetOutput[i] = 1;
                 g.clearRect(0, 0, SIZE, SIZE);
                 g.drawString(record.label, 1, SIZE * 2 / 3);
                 record.input = image.getRaster().getSamples(0, 0, SIZE, SIZE, 0, (double[]) null);
@@ -131,7 +131,7 @@ public class FontSampleGenerator {
     }
 
     /** 返回训练集，保留原有的样本查看接口。 */
-    public DataRecord[] getData() {
+    public DataRecord[] getTrainingData() {
         return trainingData;
     }
 

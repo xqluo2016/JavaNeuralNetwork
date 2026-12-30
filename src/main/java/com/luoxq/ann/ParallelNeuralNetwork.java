@@ -29,44 +29,44 @@ public class ParallelNeuralNetwork extends AbstractNeuralNetwork implements Neur
     public double[] feedforward(double[] input) {
         double[] output = new double[outputSize];
 
-        int inPos = 0;
-        int outPos = 0;
+        int inputOffset = 0;
+        int outputOffset = 0;
 
         for (NeuralNetwork n : networks) {
             int inSize = n.getInputSize();
-            double[] in = new double[inSize];
-            System.arraycopy(input, inPos, in, 0, inSize);
+            double[] branchInput = new double[inSize];
+            System.arraycopy(input, inputOffset, branchInput, 0, inSize);
 
-            double[] out = n.feedforward(in);
-            int outSize = out.length;
-            System.arraycopy(out, 0, output, outPos, outSize);
+            double[] branchOutput = n.feedforward(branchInput);
+            int outSize = branchOutput.length;
+            System.arraycopy(branchOutput, 0, output, outputOffset, outSize);
 
-            inPos += inSize;
-            outPos += outSize;
+            inputOffset += inSize;
+            outputOffset += outSize;
         }
         return output;
     }
 
     @Override
-    public double[] train(double[] cost) {
-        double[] delta = new double[inputSize];
+    public double[] train(double[] outputSignal) {
+        double[] inputSignal = new double[inputSize];
 
-        int cpos = 0;
-        int dpos = 0;
+        int outputOffset = 0;
+        int inputOffset = 0;
 
         for (NeuralNetwork n : networks) {
-            int cSize = n.getOutputSize();
-            double[] c = new double[cSize];
-            System.arraycopy(cost, cpos, c, 0, cSize);
+            int branchOutputSize = n.getOutputSize();
+            double[] branchOutputSignal = new double[branchOutputSize];
+            System.arraycopy(outputSignal, outputOffset, branchOutputSignal, 0, branchOutputSize);
 
-            double[] d = n.train(c);
-            int dSize = d.length;
-            System.arraycopy(d, 0, delta, dpos, dSize);
+            double[] branchInputSignal = n.train(branchOutputSignal);
+            int branchInputSize = branchInputSignal.length;
+            System.arraycopy(branchInputSignal, 0, inputSignal, inputOffset, branchInputSize);
 
-            cpos += cSize;
-            dpos += dSize;
+            outputOffset += branchOutputSize;
+            inputOffset += branchInputSize;
         }
-        return delta;
+        return inputSignal;
     }
 
     @Override
@@ -114,10 +114,10 @@ public class ParallelNeuralNetwork extends AbstractNeuralNetwork implements Neur
     }
 
     @Override
-    public String toJson() {
+    public String describeNetwork() {
         StringBuilder buf = new StringBuilder("{class: '" + this.getClass().getName() + "', networks:[");
         for (NeuralNetwork n : networks) {
-            buf.append(n.toJson()).append(",");
+            buf.append(n.describeNetwork()).append(",");
         }
         if (buf.charAt(buf.length() - 1) == ',') {
             buf.setLength(buf.length() - 1);

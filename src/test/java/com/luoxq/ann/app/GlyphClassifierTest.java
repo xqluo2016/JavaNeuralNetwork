@@ -42,7 +42,7 @@ public class GlyphClassifierTest {
     public void compareConfigurations() {
         FontRecognizer r = new FontRecognizer();
         r.loadData();
-        DataRecord[] data = r.getData();
+        DataRecord[] data = r.getTrainingData();
         List<String> families = Arrays.asList("Arial", "Georgia", "Tahoma", "Courier New",
                 "Cambria", "Trebuchet MS", "Consolas", "Calibri");
         List<Integer> train = new ArrayList<>();
@@ -70,10 +70,10 @@ public class GlyphClassifierTest {
                 for (int epoch = 1; epoch <= epochs; epoch++) {
                     Collections.shuffle(order, random);
                     for (int i : order) {
-                        model.train(x[i], data[i].maxIndex, rate / (1 + 0.15f * (epoch - 1)));
+                        model.train(x[i], data[i].targetIndex, rate / (1 + 0.15f * (epoch - 1)));
                     }
                     if (epoch % 4 == 0) {
-                        long correct = validation.stream().filter(i -> model.predict(x[i]) == data[i].maxIndex).count();
+                        long correct = validation.stream().filter(i -> model.predict(x[i]) == data[i].targetIndex).count();
                         System.out.printf(Locale.ROOT,
                                 "%s | Initial rate %.3f | Epoch %d/%d | Validation accuracy %.3f%% (%,d/%,d)%n",
                                 Arrays.toString(shape), rate, epoch, epochs, 100.0 * correct / validation.size(),

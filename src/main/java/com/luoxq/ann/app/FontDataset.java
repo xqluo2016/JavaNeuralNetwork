@@ -79,9 +79,9 @@ final class FontDataset {
                     }
                     DataRecord d = new DataRecord();
                     d.label = Character.toString((char) label);
-                    d.maxIndex = i;
-                    d.output = new double[CLASSES];
-                    d.output[i] = 1;
+                    d.targetIndex = i;
+                    d.targetOutput = new double[CLASSES];
+                    d.targetOutput[i] = 1;
                     d.input = new double[GlyphFeatures.INPUTS];
                     for (int p = 0; p < d.input.length; p++) {
                         d.input[p] = in.readFloat();

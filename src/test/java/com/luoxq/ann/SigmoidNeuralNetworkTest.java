@@ -38,7 +38,7 @@ public class SigmoidNeuralNetworkTest {
     }
 
     @Test
-    public void testResultShouldNear05() {
+    public void meanInitialOutputIsNearOneHalf() {
         double total = 0;
         int count = 100;
         double[] in = new double[900];
