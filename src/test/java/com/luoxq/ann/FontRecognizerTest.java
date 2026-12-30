@@ -136,7 +136,8 @@ public class FontRecognizerTest {
             }
         }
         File file = File.createTempFile("font", ".png");
-        ImageIO.write(img, "png", file);
-        System.out.println(file.getAbsolutePath());
+        assertTrue("No PNG writer available", ImageIO.write(img, "png", file));
+        System.out.printf(Locale.ROOT, "Saved font preview to %s | Last column: %s%n",
+                file.getAbsolutePath(), r.getTestFamily());
     }
 }

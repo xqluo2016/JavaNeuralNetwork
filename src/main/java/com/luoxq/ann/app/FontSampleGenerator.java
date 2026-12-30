@@ -73,7 +73,8 @@ public class FontSampleGenerator {
             DataRecord[] samples = new DataRecord[CLASSES];
             render(font, samples);
             if (IntStream.range(0, CLASSES).allMatch(i -> Arrays.equals(samples[i].input, testData[i].input))) {
-                System.out.println("Excluded duplicate of test font: " + font.getFontName(Locale.ROOT));
+                System.out.printf(Locale.ROOT, "Excluded %s: all %d glyphs match %s%n",
+                        font.getFontName(Locale.ROOT), CLASSES, testFont.getFontName(Locale.ROOT));
                 duplicateCount++;
                 continue;
             }
@@ -84,7 +85,7 @@ public class FontSampleGenerator {
             throw new IllegalStateException("No distinct training fonts available");
         }
         trainingData = records.toArray(new DataRecord[0]);
-        System.out.printf("Training fonts: %d | Training samples: %d | Test font: %s | Test samples: %d%n",
+        System.out.printf(Locale.ROOT, "Rendered fonts | Training: %,d fonts, %,d samples | Test: %s, %,d samples%n",
                 trainingFonts.size(), trainingData.length, testFont.getFontName(Locale.ROOT), testData.length);
     }
 
@@ -144,6 +145,8 @@ public class FontSampleGenerator {
         FontSampleGenerator generator = new FontSampleGenerator();
         generator.loadData();
         FontDataset.write(directory.resolve(FontDataset.TRAIN), generator.trainingFonts, generator.trainingData);
+        System.out.println("Saved training features to " + directory.resolve(FontDataset.TRAIN).toAbsolutePath());
         FontDataset.write(directory.resolve(FontDataset.TEST), Arrays.asList(generator.heldOut), generator.testData);
+        System.out.println("Saved test features to " + directory.resolve(FontDataset.TEST).toAbsolutePath());
     }
 }

@@ -41,6 +41,7 @@ public class CharRecognitionNetwork implements Serializable {
     }
 
     private void load(File dir, List<DataRecord> data) throws IOException {
+        int previousSize = data.size();
         for (File f : dir.listFiles()) {
             if (f.getName().endsWith(".png")) {
                 char txt = Character.toLowerCase(f.getName().charAt(0));
@@ -48,7 +49,8 @@ public class CharRecognitionNetwork implements Serializable {
                 loadRecord(data, txt, img);
             }
         }
-        System.out.println("Loaded record " + data.size());
+        System.out.printf(Locale.ROOT, "%s images | Loaded %,d from %s | Total %,d%n",
+                data == testData ? "Test" : "Training", data.size() - previousSize, dir.getAbsolutePath(), data.size());
     }
 
     public void loadTrainingRecord(char ch, BufferedImage img) {
@@ -74,15 +76,16 @@ public class CharRecognitionNetwork implements Serializable {
 
     public void printRecord(DataRecord dr) {
         double[] in = dr.input;
-        StringBuilder sb = new StringBuilder("--------").append(dr.label).append("-").append(dr.maxIndex).append("---------\n")
-                .append(Arrays.toString(dr.output)).append("\n");
+        System.out.printf(Locale.ROOT, "Character '%s' | Class index %d | 30 x 30 (# = input below 0.5)%n",
+                dr.label, dr.maxIndex);
+        StringBuilder sb = new StringBuilder();
         for (int y = 0; y < 30; y++) {
             for (int x = 0; x < 30; x++) {
-                sb.append(in[y * 30 + x] < 0.5 ? '0' : ' ');
+                sb.append(in[y * 30 + x] < 0.5 ? '#' : ' ');
             }
-            sb.append("\n");
+            sb.append(System.lineSeparator());
         }
-        System.out.println(sb);
+        System.out.print(sb);
     }
 
     double[] toDoubles(BufferedImage img) {

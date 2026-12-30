@@ -2,6 +2,7 @@ package com.luoxq.ann;
 
 import org.junit.Test;
 
+import java.util.Locale;
 import java.util.Random;
 
 /**
@@ -29,10 +30,14 @@ public class SingleSigmoidNeuronTest {
         double rate = 0.05;
         int epoch = 50;
         int trainingSize = 200;
-        for (int i = 0; i < epoch; i++) {
+        System.out.printf(Locale.ROOT, "%nSingle sigmoid neuron | Learning rate %s | Target W=%.2f B=%.2f%n",
+                rate, target.w, target.b);
+        for (int i = 1; i <= epoch; i++) {
             double[][] data = generateTrainingData(trainingSize);
             n.train(data, rate);
-            System.out.printf("Epoch: %3d,  W: %f, B: %f \n", i, n.w, n.b);
+            if (i == 1 || i % 10 == 0 || i == epoch) {
+                System.out.printf(Locale.ROOT, "Epoch %3d/%d | W=%.6f | B=%.6f%n", i, epoch, n.w, n.b);
+            }
         }
         assert (Math.abs(n.w - 3) < 0.1);
         assert (Math.abs(n.b - 3) < 0.1);

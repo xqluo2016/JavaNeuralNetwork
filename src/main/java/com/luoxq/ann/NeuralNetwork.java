@@ -19,19 +19,22 @@ public interface NeuralNetwork extends Serializable {
     double[] feedforward(double[] in);
 
     /**
-     * 训练函数
+     * 使用一个带标签的样本训练网络。先进行前向计算，再用期望输出减去实际输出，
+     * 并将得到的误差信号交给 {@link #train(double[])}。
      *
      * @param in     输入向量
      * @param expect 期望的输出向量
-     * @return 反向传播之后的损失向量，可以用作前置神经网络的损失向量。
+     * @return 传向输入端的误差向量，长度等于 {@link #getInputSize()}
      */
     double[] train(double[] in, double[] expect);
 
     /**
-     * 训练函数
+     * 根据最近一次前向计算保存的中间结果反向传播并更新参数。
+     * 调用前应对同一样本执行 {@link #feedforward(double[])}。
+     * 串联时，后一段网络的返回值可直接传给前一段网络。
      *
-     * @param cost 损失向量，即根据某输入向量计算出来的输出向量与期望的输出向量之差值。
-     * @return 反向传播之后的损失向量，可以用作前置神经网络的损失向量。
+     * @param cost 输出端的误差向量。最后一层使用期望值减去预测值。
+     * @return 传向输入端的误差向量
      */
     double[] train(double[] cost);
 
@@ -51,6 +54,9 @@ public interface NeuralNetwork extends Serializable {
     int getOutputSize();
 
     /**
+     * 串联网络只统计一次相邻网络的共享层。并联网络逐层累加分支宽度，
+     * 较短分支的输出宽度保留至最后一层。
+     *
      * @return 从输入层到输出层的各层维数。修改返回的数组不会影响网络。
      */
     int[] getShape();

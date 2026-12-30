@@ -27,6 +27,13 @@ public class SigmoidNeuralNetwork implements NeuralNetwork {
     public SigmoidNeuralNetwork() {
     }
 
+    /**
+     * 按层宽构建全连接网络。例如 {@code new SigmoidNeuralNetwork(784, 50, 10)}
+     * 接收 784 个输入，经过 50 个隐藏神经元，输出 10 个独立的 Sigmoid 分数。
+     * 每层权重按 Xavier 正态分布初始化，偏置从零开始。
+     *
+     * @param shape 从输入层到输出层的宽度，包含输入层和输出层
+     */
     public SigmoidNeuralNetwork(int... shape) {
         this.shape = shape.clone();
         this.inputSize = shape[0];

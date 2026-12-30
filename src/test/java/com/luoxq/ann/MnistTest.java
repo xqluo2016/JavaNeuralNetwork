@@ -34,7 +34,8 @@ public class MnistTest {
         mnist.load();
         mnist.shuffle();
         Path directory = Files.createTempDirectory(Files.createDirectories(Paths.get("target")), "mnist-samples-");
-        for (int i = 0; i < 20; i++) {
+        int sampleCount = 20;
+        for (int i = 0; i < sampleCount; i++) {
             DataRecord sample = mnist.getTrainingData(i);
             BufferedImage image = new BufferedImage(28, 28, BufferedImage.TYPE_BYTE_GRAY);
             for (int y = 0; y < 28; y++) {
@@ -46,7 +47,8 @@ public class MnistTest {
             Path output = directory.resolve(i + "_" + sample.label + ".png");
             assertTrue("No PNG writer available", ImageIO.write(image, "png", output.toFile()));
         }
-        System.out.println("MNIST samples saved to " + directory.toAbsolutePath());
+        System.out.printf(Locale.ROOT, "%nMNIST | Saved %d sample images to %s%n",
+                sampleCount, directory.toAbsolutePath());
     }
 
     @BeforeClass
@@ -80,15 +82,17 @@ public class MnistTest {
     }
 
     private static void trainAndCheck(String run, int epochs, NeuralNetwork nn) {
-        System.out.printf(Locale.ROOT, "%nMNIST | %s | Shape %s | Learning rate %s%n",
+        System.out.printf(Locale.ROOT, "%nMNIST | %s | Network %s | Learning rate %s%n",
                 run, Arrays.toString(nn.getShape()), nn.getLearningRate());
         Mnist mnist = new Mnist();
         mnist.load();
         mnist.shuffle();
         DataRecord[] data = mnist.getTrainingSlice(0, 60000);
         DataRecord[] testData = mnist.getTestSlice(0, 10000);
-        System.out.println("Before training | Test accuracy " + accuracy(test(nn, testData), testData.length));
+        System.out.printf(Locale.ROOT, "%-15s | Test accuracy %s%n", "Before training",
+                accuracy(test(nn, testData), testData.length));
         int bestCorrect = 0;
+        int bestEpoch = 1;
         for (int epoch = 1; epoch <= epochs; epoch++) {
             long start = System.nanoTime();
             Math.shuffle(data);
@@ -99,10 +103,15 @@ public class MnistTest {
             }
             double seconds = (System.nanoTime() - start) / 1_000_000_000.0;
             int correct = test(nn, testData);
-            bestCorrect = java.lang.Math.max(bestCorrect, correct);
-            System.out.printf(Locale.ROOT, "Epoch %d/%d       | Test accuracy %s | Training time %.3f s%n",
-                    epoch, epochs, accuracy(correct, testData.length), seconds);
+            if (correct > bestCorrect) {
+                bestCorrect = correct;
+                bestEpoch = epoch;
+            }
+            System.out.printf(Locale.ROOT, "%-15s | Test accuracy %s | Training time %.3f s%n",
+                    "Epoch " + epoch + "/" + epochs, accuracy(correct, testData.length), seconds);
         }
+        System.out.printf(Locale.ROOT, "Best test accuracy %s at epoch %d%n",
+                accuracy(bestCorrect, testData.length), bestEpoch);
         assertTrue(run + " expected best test accuracy above 80%, got " + accuracy(bestCorrect, testData.length),
                 bestCorrect > 0.8 * testData.length);
     }

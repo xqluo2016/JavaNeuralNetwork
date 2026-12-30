@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 
 import static org.junit.Assert.assertEquals;
@@ -57,21 +58,25 @@ public class GlyphClassifierTest {
         }
         assertTrue("Need training and validation fonts", !train.isEmpty() && !validation.isEmpty());
         int n = GlyphFeatures.INPUTS;
+        System.out.printf(Locale.ROOT, "GlyphClassifier | Training samples: %,d | Validation samples: %,d%n",
+                train.size(), validation.size());
+        int epochs = 12;
         int[][] shapes = {{n, 95}, {n, 96, 95}, {n, 128, 64, 95}, {n, 192, 95}};
         for (int[] shape : shapes) {
             for (float rate : new float[]{0.025f, 0.008f}) {
                 GlyphClassifier model = new GlyphClassifier(shape);
                 Random random = new Random(42);
                 List<Integer> order = new ArrayList<>(train);
-                for (int epoch = 1; epoch <= 12; epoch++) {
+                for (int epoch = 1; epoch <= epochs; epoch++) {
                     Collections.shuffle(order, random);
                     for (int i : order) {
                         model.train(x[i], data[i].maxIndex, rate / (1 + 0.15f * (epoch - 1)));
                     }
                     if (epoch % 4 == 0) {
                         long correct = validation.stream().filter(i -> model.predict(x[i]) == data[i].maxIndex).count();
-                        System.out.printf("%s | Rate %.3f | Epoch %d | Validation %.3f%% (%d/%d)%n",
-                                Arrays.toString(shape), rate, epoch, 100.0 * correct / validation.size(),
+                        System.out.printf(Locale.ROOT,
+                                "%s | Initial rate %.3f | Epoch %d/%d | Validation accuracy %.3f%% (%,d/%,d)%n",
+                                Arrays.toString(shape), rate, epoch, epochs, 100.0 * correct / validation.size(),
                                 correct, validation.size());
                     }
                 }

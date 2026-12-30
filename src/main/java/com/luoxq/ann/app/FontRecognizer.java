@@ -23,6 +23,12 @@ public class FontRecognizer {
     private FontDataset training;
     private FontDataset testSet;
 
+    /**
+     * 从类路径读取两份固定特征文件，检查训练集中是否混入测试字体家族。
+     * 仅从训练样本计算逐维均值，训练和测试时共用该均值。
+     *
+     * @throws UncheckedIOException 数据文件无法读取、格式不符或字体家族重叠时抛出
+     */
     public void loadData() {
         try {
             FontDataset train = FontDataset.load(FontDataset.TRAIN);
@@ -44,7 +50,7 @@ public class FontRecognizer {
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot load font features", e);
         }
-        System.out.printf("Training fonts: %d | Training samples: %d | Test font: %s | Test samples: %d%n",
+        System.out.printf(Locale.ROOT, "%nFont data | Training: %,d fonts, %,d samples | Test: %s, %,d samples%n",
                 training.families.length, training.samples.length, getTestFamily(), testSet.samples.length);
     }
 
@@ -67,7 +73,12 @@ public class FontRecognizer {
 
     /** 返回留出字体上预测正确的字符数。 */
     public int test(boolean print) {
-        return evaluate(testSet.samples, print);
+        int correct = evaluate(testSet.samples, print);
+        if (print) {
+            System.out.printf(Locale.ROOT, "%s | Test accuracy %.2f%% (%d/%d correct)%n",
+                    getTestFamily(), 100.0 * correct / testSet.samples.length, correct, testSet.samples.length);
+        }
+        return correct;
     }
 
     private int evaluate(DataRecord[] data, boolean print) {
@@ -78,24 +89,36 @@ public class FontRecognizer {
             if (d.correct) {
                 correct++;
             } else if (print) {
-                System.out.printf("'%s' -> '%c'%n", d.label, 32 + prediction);
+                System.out.printf(Locale.ROOT, "Expected %s | Predicted %s%n",
+                        displayCharacter(d.label.charAt(0)), displayCharacter((char) (32 + prediction)));
             }
         }
         return correct;
     }
 
-    /** 只打乱训练索引，保留原始样本与字体、特征的对应关系。返回最后一轮的测试准确率。 */
+    private static String displayCharacter(char c) {
+        return c == ' ' ? "<space>" : Character.toString(c);
+    }
+
+    /**
+     * 调用 {@link #loadData()} 后训练指定轮数。每轮打乱训练索引，
+     * 仅对当前分类错误的训练样本更新参数。重复调用会延续已有权重和学习率衰减进度。
+     *
+     * @param epochs 本次追加的训练轮数
+     * @return 最后一轮的测试准确率，范围为 0 到 1。传入 0 时返回训练前的准确率。
+     */
     public double train(int epochs) {
         if (training == null) {
             throw new IllegalStateException("Call loadData() before training");
         }
-        System.out.printf("SigmoidNeuralNetwork %s | Initial learning rate %s | Training samples %d | Test samples %d%n",
-                Arrays.toString(nn.getShape()), RATE, training.samples.length, testSet.samples.length);
+        System.out.printf(Locale.ROOT, "Font recognition | %s | SigmoidNeuralNetwork %s%n",
+                getTestFamily(), Arrays.toString(nn.getShape()));
         List<Integer> order = new ArrayList<>();
         for (int i = 0; i < training.samples.length; i++) {
             order.add(i);
         }
-        double accuracy = report("Before training");
+        int lastEpoch = trainedEpochs + epochs;
+        double accuracy = report(trainedEpochs == 0 ? "Before training" : "After epoch " + trainedEpochs, "");
         for (int epoch = 1; epoch <= epochs; epoch++) {
             long start = System.nanoTime();
             Collections.shuffle(order, random);
@@ -109,18 +132,20 @@ public class FontRecognizer {
             }
             trainedEpochs++;
             double seconds = (System.nanoTime() - start) / 1_000_000_000.0;
-            accuracy = report(String.format(Locale.ROOT, "Epoch %d/%d (%.3f s)", epoch, epochs, seconds));
+            accuracy = report("Epoch " + trainedEpochs + "/" + lastEpoch,
+                    String.format(Locale.ROOT, " | Learning rate %.6f | Training time %.3f s",
+                            nn.getLearningRate(), seconds));
         }
         return accuracy;
     }
 
-    private double report(String stage) {
+    private double report(String stage, String details) {
         int trainingCorrect = evaluate(training.samples, false);
         int testCorrect = test(false);
         double accuracy = (double) testCorrect / testSet.samples.length;
-        System.out.printf(Locale.ROOT, "%s | Train %6.2f%% (%d/%d) | Test %6.2f%% (%d/%d)%n",
+        System.out.printf(Locale.ROOT, "%-15s | Train accuracy %6.2f%% (%,d/%,d) | Test accuracy %6.2f%% (%,d/%,d)%s%n",
                 stage, 100.0 * trainingCorrect / training.samples.length, trainingCorrect, training.samples.length,
-                100.0 * accuracy, testCorrect, testSet.samples.length);
+                100.0 * accuracy, testCorrect, testSet.samples.length, details);
         return accuracy;
     }
 }

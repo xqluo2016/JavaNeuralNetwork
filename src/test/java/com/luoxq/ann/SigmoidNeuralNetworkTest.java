@@ -3,6 +3,7 @@ package com.luoxq.ann;
 import org.junit.Test;
 
 import java.util.Arrays;
+import java.util.Locale;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -46,10 +47,10 @@ public class SigmoidNeuralNetworkTest {
             SigmoidNeuralNetwork n = new SigmoidNeuralNetwork(900, 30, 30, 1);
             double v = n.feedforward(in)[0];
             total += v;
-            //System.out.println(v);
         }
         total /= count;
-        System.out.println("AVG: " + total);
-        assertTrue(Math.abs(total - 0.5) < 0.1);
+        System.out.printf(Locale.ROOT, "%nSigmoid initialization | %d networks | Mean output %.6f | Target 0.5%n",
+                count, total);
+        assertTrue("Expected mean output within 0.1 of 0.5, got " + total, Math.abs(total - 0.5) < 0.1);
     }
 }

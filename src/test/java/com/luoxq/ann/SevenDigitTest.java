@@ -2,7 +2,8 @@ package com.luoxq.ann;
 
 import org.junit.Test;
 
-import java.text.NumberFormat;
+import java.util.Arrays;
+import java.util.Locale;
 
 import static org.junit.Assert.assertTrue;
 
@@ -40,7 +41,7 @@ public class SevenDigitTest {
     @Test
     public void testSigmoidNeuralNetwork() {
         NeuralNetwork nn = new SigmoidNeuralNetwork(7, 10, 10);
-        test(nn);
+        test("Fully connected", nn);
     }
 
     @Test
@@ -49,7 +50,7 @@ public class SevenDigitTest {
         SigmoidNeuralNetwork s2 = new SigmoidNeuralNetwork(10, 10);
 
         NeuralNetwork nn = new LinkedNeuralNetwork(s1, s2);
-        test(nn);
+        test("Linked", nn);
     }
 
     @Test
@@ -59,37 +60,36 @@ public class SevenDigitTest {
 
         NeuralNetwork p = new ParallelNeuralNetwork(s1, s2);
         NeuralNetwork nn = new LinkedNeuralNetwork(new SigmoidNeuralNetwork(7, 10), p);
-        test(nn);
+        test("Linked with parallel branches", nn);
     }
 
-    private void test(NeuralNetwork nn) {
-        System.out.println("Testing: ");
-        double cost = check(nn);
-        System.out.println("Cost before train: " + cost);
-        System.out.println("Dump: \n" + nn.toJson().replace("],", "],\n"));
-        System.out.println("Training...");
+    private void test(String configuration, NeuralNetwork nn) {
         int epochs = 1000;
         double rate = 5;
         nn.setLearningRate(rate);
+        System.out.printf(Locale.ROOT, "%nSeven-segment digits | %s | Epochs %,d | Learning rate %s%n",
+                configuration, epochs, nn.getLearningRate());
+        check("Before training", nn);
         for (int epoch = 0; epoch < epochs; epoch++) {
             for (int sample = 0; sample < x.length; sample++)
                 nn.train(x[sample], expect[sample]);
         }
-        System.out.println("Testing: ");
-        cost = check(nn);
-        System.out.println("Cost after train: " + cost);
-        assertTrue("cost after train", cost < 1);
+        double cost = check("After training", nn);
+        assertTrue(configuration + " expected total absolute error below 1, got " + cost, cost < 1);
     }
 
 
-    double check(NeuralNetwork nn) {
+    private double check(String stage, NeuralNetwork nn) {
         double cost = 0;
+        int[] predictions = new int[x.length];
         for (int i = 0; i < x.length; i++) {
             double[] y = nn.feedforward(x[i]);
-            System.out.println("output of " + i + ": " + toString(y));
+            predictions[i] = Math.maxIndex(y);
             double[] exp = expect[i];
             cost += getCost(y, exp);
         }
+        System.out.printf(Locale.ROOT, "%-15s | Total absolute error %.6f | Predictions for 0-9: %s%n",
+                stage, cost, Arrays.toString(predictions));
         return cost;
     }
 
@@ -100,17 +100,6 @@ public class SevenDigitTest {
             cost += diff;
         }
         return cost;
-    }
-
-    String toString(double[] d) {
-        NumberFormat nf = NumberFormat.getInstance();
-        nf.setMaximumFractionDigits(2);
-        nf.setMinimumFractionDigits(2);
-        StringBuilder sb = new StringBuilder();
-        for (double dd : d) {
-            sb.append(nf.format(dd)).append(",");
-        }
-        return sb.toString();
     }
 
 }
