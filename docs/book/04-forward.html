@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 4 章　全连接网络的前向计算 · 用 Java 学神经网络</title>
+  <link rel="stylesheet" href="book.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header>
+  <a class="brand" href="index.html">用 Java 学神经网络</a>
+  <nav aria-label="相关资料"><a href="../../README.md">项目首页</a><a href="../experiments.md">实验记录</a></nav>
+</header>
+<div class="layout">
+<aside>
+  <a class="volume" href="index.html#contents">目录　第一卷 · 全连接网络</a>
+  <nav aria-label="页内目录">
+    <a href="#s4-1"><span>4.1</span>全连接层是一组点积</a>
+    <a href="#s4-2"><span>4.2</span>一个可以完全手算的网络</a>
+    <a href="#s4-3"><span>4.3</span>在调试器里认出这些量</a>
+    <a href="#s4-4"><span>4.4</span>为什么隐藏层需要非线性</a>
+    <a href="#s4-5"><span>4.5</span>参数数量与计算代价</a>
+    <a href="#s4-6"><span>4.6</span>练习</a>
+  </nav>
+</aside>
+<main id="main">
+<article>
+<div class="opening">
+  <div class="kicker">第 4 章</div>
+  <h1>全连接网络的前向计算</h1>
+</div>
+<p class="lead">在 MNIST 中，一张图片有 784 个输入值。如果每个神经元都要查看全部像素，把计算写成一条条独立的算式会非常长。向量和矩阵提供了一种紧凑写法，项目用数组和循环完成全部计算。</p>
+
+<h2 id="s4-1"><span>4.1</span>全连接层是一组点积</h2>
+<p>先看一个神经元。它接收 <math><mi>n</mi></math> 个输入，每个输入都有一个权重。</p>
+<div class="equation">
+  <math display="block"><msub><mi>z</mi><mi>j</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>W</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><msub><mi>x</mi><mi>k</mi></msub><mo>+</mo><msub><mi>b</mi><mi>j</mi></msub><mo>.</mo></math>
+</div>
+<p>求和符号表示把对应元素相乘后相加，这就是<strong>点积</strong>。<math><mi>j</mi></math> 指定当前神经元，<math><mi>k</mi></math> 指定输入位置。把 <math><mi>m</mi></math> 个神经元的权重依次排成 <math><mi>m</mi></math> 行，每行 <math><mi>n</mi></math> 项，得到权重矩阵 <math><mi>W</mi></math>。这一层可写成</p>
+<div class="equation">
+  <math display="block"><mi>z</mi><mo>=</mo><mi>W</mi><mi>x</mi><mo>+</mo><mi>b</mi><mo separator="true">,</mo></math>
+  <math display="block"><mi>a</mi><mo>=</mo><mi>σ</mi><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>.</mo></math>
+</div>
+<p>这里的 Sigmoid 对向量中的每个元素分别计算。全连接意味着每个输出神经元都有来自全部输入的连接。某条连接的权重可以恰好为零。</p>
+<p><a href="../../src/main/java/com/luoxq/ann/SigmoidNeuralNetwork.java">SigmoidNeuralNetwork.wx</a> 对每一行调用 <a href="../../src/main/java/com/luoxq/ann/Math.java">Math.dot</a>，再由 <code>feedforward</code> 加偏置、做激活。<code>weights[l][j][k]</code> 就是第 <math><mi>l</mi></math> 层第 <math><mi>j</mi></math> 个神经元读取上一层第 <math><mi>k</mi></math> 个值时使用的权重。</p>
+
+<h2 id="s4-2"><span>4.2</span>一个可以完全手算的网络</h2>
+<p>以下是专门为推导指定的参数。输入有两个值，隐藏层有两个神经元，输出只有一个值。第 5 章继续使用同一组数。设所有偏置为 0，输入 <math><mi>x</mi><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mn>2</mn><msup><mo stretchy="false">)</mo><mi mathvariant="sans-serif">T</mi></msup></math>，目标 <math><mi>t</mi><mo>=</mo><mn>1</mn></math>。上标 <math><mi mathvariant="sans-serif">T</mi></math> 表示转置，把一行写成一列。</p>
+<div class="equation">
+  <math display="block"><msup><mi>W</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msup><mo>=</mo><mrow><mo fence="true">[</mo><mtable><mtr><mtd><mstyle displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle displaystyle="false"><mrow><mo>−</mo><mn>0.5</mn></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle displaystyle="false"><mn>0</mn></mstyle></mtd><mtd><mstyle displaystyle="false"><mn>0.5</mn></mstyle></mtd></mtr></mtable><mo fence="true">]</mo></mrow><mo separator="true">,</mo></math>
+  <math display="block"><msup><mi>W</mi><mrow><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow></msup><mo>=</mo><mrow><mo fence="true">[</mo><mtable><mtr><mtd><mstyle displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle displaystyle="false"><mrow><mo>−</mo><mn>1</mn></mrow></mstyle></mtd></mtr></mtable><mo fence="true">]</mo></mrow><mo>.</mo></math>
+</div>
+<figure><a href="figures/forward.svg"><img src="figures/forward.svg" alt="九参数网络的前向计算。两个隐藏单元计算得到 0.5 和 0.731059，最终输出 0.442491。"></a></figure>
+<p>先只读第一行。输入 1 的贡献是 <math><mn>1</mn><mo>×</mo><mn>1</mn></math>，输入 2 的贡献是 <math><mo>−</mo><mn>0.5</mn><mo>×</mo><mn>2</mn></math>，两者正好抵消。第二行只看第二个输入。</p>
+<div class="equation">
+  <math display="block"><msup><mi>z</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msup><mo>=</mo><mrow><mo fence="true">[</mo><mtable><mtr><mtd><mstyle displaystyle="false"><mrow><mn>1</mn><mo>×</mo><mn>1</mn><mo>−</mo><mn>0.5</mn><mo>×</mo><mn>2</mn></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle displaystyle="false"><mrow><mn>0</mn><mo>×</mo><mn>1</mn><mo>+</mo><mn>0.5</mn><mo>×</mo><mn>2</mn></mrow></mstyle></mtd></mtr></mtable><mo fence="true">]</mo></mrow><mo>=</mo><mrow><mo fence="true">[</mo><mtable><mtr><mtd><mstyle displaystyle="false"><mn>0</mn></mstyle></mtd></mtr><mtr><mtd><mstyle displaystyle="false"><mn>1</mn></mstyle></mtd></mtr></mtable><mo fence="true">]</mo></mrow><mo separator="true">,</mo></math>
+  <math display="block"><msup><mi>a</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msup><mo>=</mo><mrow><mo fence="true">[</mo><mtable><mtr><mtd><mstyle displaystyle="false"><mn>0.5</mn></mstyle></mtd></mtr><mtr><mtd><mstyle displaystyle="false"><mn>0.731059</mn></mstyle></mtd></mtr></mtable><mo fence="true">]</mo></mrow><mo>.</mo></math>
+</div>
+<p>输出神经元比较两个隐藏值，一个取正，一个取负。</p>
+<div class="equation">
+  <math display="block"><msup><mi>z</mi><mrow><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow></msup><mo>=</mo><mn>0.5</mn><mo>−</mo><mn>0.731059</mn><mo>=</mo><mo>−</mo><mn>0.231059</mn><mo separator="true">,</mo></math>
+  <math display="block"><msup><mi>a</mi><mrow><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow></msup><mo>=</mo><mi>σ</mi><mo stretchy="false">(</mo><mo>−</mo><mn>0.231059</mn><mo stretchy="false">)</mo><mo>≈</mo><mn>0.442491.</mn></math>
+</div>
+<p>这个数比目标 1 小。怎样改变两个隐藏神经元才能提高输出？从第二层的符号可知，应当增大第一个隐藏值，或减小第二个。下一章的反向传播会给出每个参数的具体改变量。</p>
+
+<h2 id="s4-3"><span>4.3</span>在调试器里认出这些量</h2>
+<p>以下表格列出上述手算参数下的值。直接运行随机初始化的网络时，数值自然会不同。</p>
+<div class="table-wrap">
+<table>
+<thead>
+  <tr><th scope="col">数学对象</th><th scope="col">Java 表达式</th><th scope="col">算例中的值</th></tr>
+</thead>
+<tbody>
+  <tr><td><math><msup><mi>a</mi><mrow><mo stretchy="false">(</mo><mn>0</mn><mo stretchy="false">)</mo></mrow></msup></math></td><td><code>xs[0]</code></td><td><code>[1, 2]</code></td></tr>
+  <tr><td><math><msup><mi>z</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msup></math></td><td><code>zs[1]</code></td><td><code>[0, 1]</code></td></tr>
+  <tr><td><math><msup><mi>a</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msup></math></td><td><code>xs[1]</code></td><td><code>[0.5, 0.731059]</code></td></tr>
+  <tr><td><math><msup><mi>z</mi><mrow><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow></msup></math></td><td><code>zs[2]</code></td><td><code>[-0.231059]</code></td></tr>
+  <tr><td><math><msup><mi>a</mi><mrow><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow></msup></math></td><td><code>xs[2]</code></td><td><code>[0.442491]</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><code>xs[0]</code> 直接引用传入数组。一次前向计算之后，网络保留各层中间值，供反向计算使用。在调用 <code>train(cost)</code> 前修改原输入数组，或让同一实例再预测另一个样本，都会破坏这次计算的对应关系。</p>
+
+<h2 id="s4-4"><span>4.4</span>为什么隐藏层需要非线性</h2>
+<p>如果先后两层都只做加权求和与加偏置，则</p>
+<div class="equation">
+  <math display="block"><msub><mi>W</mi><mn>2</mn></msub><mo stretchy="false">(</mo><msub><mi>W</mi><mn>1</mn></msub><mi>x</mi><mo>+</mo><msub><mi>b</mi><mn>1</mn></msub><mo stretchy="false">)</mo><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub><mo>=</mo><mo stretchy="false">(</mo><msub><mi>W</mi><mn>2</mn></msub><msub><mi>W</mi><mn>1</mn></msub><mo stretchy="false">)</mo><mi>x</mi><mo>+</mo><mo stretchy="false">(</mo><msub><mi>W</mi><mn>2</mn></msub><msub><mi>b</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub><mo stretchy="false">)</mo><mo>.</mo></math>
+</div>
+<p>右侧仍是一层仿射变换。因此，单纯把这样的层叠得更深，无法表达新的弯曲边界。把 Sigmoid 放在中间以后，通常就不能再这样合并。</p>
+<p>用异或问题检验这一点。输入 <math><mo stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mn>0</mn><mo stretchy="false">)</mo></math> 和 <math><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">)</mo></math> 应为正类，<math><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mn>0</mn><mo stretchy="false">)</mo></math> 和 <math><mo stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">)</mo></math> 应为负类。若用一个线性打分器以 0 为界，正类要求 <math><msub><mi>w</mi><mn>1</mn></msub><mo>+</mo><mi>b</mi><mo>&gt;</mo><mn>0</mn></math> 和 <math><msub><mi>w</mi><mn>2</mn></msub><mo>+</mo><mi>b</mi><mo>&gt;</mo><mn>0</mn></math>。相加得到 <math><msub><mi>w</mi><mn>1</mn></msub><mo>+</mo><msub><mi>w</mi><mn>2</mn></msub><mo>+</mo><mn>2</mn><mi>b</mi><mo>&gt;</mo><mn>0</mn></math>。负类的两条不等式相加却要求同一项小于等于 0。因此仅在一个线性打分器末尾加单调的 Sigmoid，再以 0.5 为阈值，也无法满足这四点。</p>
+<p>两个隐藏单元可以分别检测“至少有一个 1”和“两个都是 1”。令 <math><mi>s</mi><mo>=</mo><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>x</mi><mn>2</mn></msub></math>，取 <math><msub><mi>h</mi><mn>1</mn></msub><mo>=</mo><mi>σ</mi><mo stretchy="false">(</mo><mn>10</mn><mo stretchy="false">(</mo><mi>s</mi><mo>−</mo><mn>0.5</mn><mo stretchy="false">)</mo><mo stretchy="false">)</mo></math>、<math><msub><mi>h</mi><mn>2</mn></msub><mo>=</mo><mi>σ</mi><mo stretchy="false">(</mo><mn>10</mn><mo stretchy="false">(</mo><mi>s</mi><mo>−</mo><mn>1.5</mn><mo stretchy="false">)</mo><mo stretchy="false">)</mo></math>，再看 <math><msub><mi>h</mi><mn>1</mn></msub><mo>−</mo><msub><mi>h</mi><mn>2</mn></msub></math> 是否大于 0.5。这给出了一个手算构造，说明隐藏层能表达什么。实际训练要靠样本找到合适的参数。</p>
+
+<h2 id="s4-5"><span>4.5</span>参数数量与计算代价</h2>
+<p>从 <math><mi>n</mi></math> 个输入连接到 <math><mi>m</mi></math> 个神经元，需要 <math><mi>m</mi><mi>n</mi></math> 个权重和 <math><mi>m</mi></math> 个偏置。仅计算点积，每个样本就要执行 <math><mi>m</mi><mi>n</mi></math> 次乘法。一个隐藏层的参数量可以按两段相加。</p>
+<div class="table-wrap">
+<table>
+<thead>
+  <tr><th scope="col">网络</th><th scope="col" class="num">第一段</th><th scope="col" class="num">第二段</th><th scope="col" class="num">合计</th></tr>
+</thead>
+<tbody>
+  <tr><td>手算网络</td><td class="num"><math><mn>2</mn><mo stretchy="false">(</mo><mn>2</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>6</mn></math></td><td class="num"><math><mn>1</mn><mo stretchy="false">(</mo><mn>2</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>3</mn></math></td><td class="num">9</td></tr>
+  <tr><td>七段数码管</td><td class="num"><math><mn>10</mn><mo stretchy="false">(</mo><mn>7</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>80</mn></math></td><td class="num"><math><mn>10</mn><mo stretchy="false">(</mo><mn>10</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>110</mn></math></td><td class="num">190</td></tr>
+  <tr><td>三层 MNIST</td><td class="num"><math><mn>50</mn><mo stretchy="false">(</mo><mn>784</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>39,250</mn></math></td><td class="num"><math><mn>10</mn><mo stretchy="false">(</mo><mn>50</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>510</mn></math></td><td class="num">39,760</td></tr>
+  <tr><td>字体识别</td><td class="num"><math><mn>192</mn><mo stretchy="false">(</mo><mn>176</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>33,984</mn></math></td><td class="num"><math><mn>95</mn><mo stretchy="false">(</mo><mn>192</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>18,335</mn></math></td><td class="num">52,319</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="s4-6"><span>4.6</span>练习</h2>
+<ol>
+<li>改用输入 <math><mo stretchy="false">(</mo><mn>2</mn><mo separator="true">,</mo><mn>2</mn><msup><mo stretchy="false">)</mo><mi mathvariant="sans-serif">T</mi></msup></math>，保持手算参数不变。输出是多少？</li>
+<li>若 MNIST 隐藏层从 50 个单元增至 100 个，参数量会恰好翻倍吗？</li>
+</ol>
+<details class="answers">
+<summary>参考解答</summary>
+<ol>
+<li>隐藏层两个加权输入都为 1，输出层的正负贡献抵消，结果为 <math><mi>σ</mi><mo stretchy="false">(</mo><mn>0</mn><mo stretchy="false">)</mo><mo>=</mo><mn>0.5</mn></math>。</li>
+<li>新总数为 <math><mn>100</mn><mo>×</mo><mn>785</mn><mo>+</mo><mn>10</mn><mo>×</mo><mn>101</mn></math>，即 79,510，比原来的两倍少 10。输出层的十个偏置只需保留一份。</li>
+</ol>
+</details>
+</article>
+
+<nav class="pager" aria-label="章节导航">
+  <a href="03-sigmoid.html" rel="prev"><span>← 上一章</span>Sigmoid、导数与链式法则</a>
+  <a href="05-backprop.html" rel="next"><span>下一章 →</span>反向传播与梯度检验</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

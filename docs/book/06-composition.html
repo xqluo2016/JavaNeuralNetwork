@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 6 章　串联、并联与误差传递 · 用 Java 学神经网络</title>
+  <link rel="stylesheet" href="book.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header>
+  <a class="brand" href="index.html">用 Java 学神经网络</a>
+  <nav aria-label="相关资料"><a href="../../README.md">项目首页</a><a href="../experiments.md">实验记录</a></nav>
+</header>
+<div class="layout">
+<aside>
+  <a class="volume" href="index.html#contents">目录　第一卷 · 全连接网络</a>
+  <nav aria-label="页内目录">
+    <a href="#s6-1"><span>6.1</span>一段网络需要向外提供什么</a>
+    <a href="#s6-2"><span>6.2</span>串联的边界在哪里</a>
+    <a href="#s6-3"><span>6.3</span>并联怎样拆分输入</a>
+    <a href="#s6-4"><span>6.4</span>用零块理解连接限制</a>
+    <a href="#s6-5"><span>6.5</span>练习</a>
+  </nav>
+</aside>
+<main id="main">
+<article>
+<div class="opening">
+  <div class="kicker">第 6 章</div>
+  <h1>串联、并联与误差传递</h1>
+</div>
+<p class="lead">前面把一个网络看作多个全连接层。现在把一个完整网络当作可组合的函数。数据在前向时怎样流动？误差在反向时又怎样沿相同的连接返回？</p>
+
+<h2 id="s6-1"><span>6.1</span>一段网络需要向外提供什么</h2>
+<p><a href="../../src/main/java/com/luoxq/ann/NeuralNetwork.java">NeuralNetwork</a> 有两个训练入口。<code>train(in, expect)</code> 接收一个有标签的样本。<code>train(cost)</code> 接收输出端的误差信号，并用最近一次前向计算保存的值更新网络。两者都返回输入端的误差信号。</p>
+<p><a href="../../src/main/java/com/luoxq/ann/AbstractNeuralNetwork.java">AbstractNeuralNetwork</a> 先用 <code>feedforward</code> 计算预测，求出 <code>expect - out</code>，再将结果交给 <code>train(cost)</code>。并联实现继承了这段逻辑。串联和 Sigmoid 实现各自在自己的类里完成同样的步骤。</p>
+
+<h2 id="s6-2"><span>6.2</span>串联的边界在哪里</h2>
+<p>设网络 A 把输入 <math><mi>x</mi></math> 变为 <math><mi>u</mi></math>，网络 B 把 <math><mi>u</mi></math> 变为 <math><mi>a</mi></math>。A 与 B 的接口必须匹配。例如七段数码管测试中 A 给出十个数，B 恰好接收十个数。</p>
+<figure class="flow">
+  <div>前向　<math><mi>x</mi><mo>⟶</mo><mi>A</mi><mo>⟶</mo><mi>u</mi><mo>⟶</mo><mi>B</mi><mo>⟶</mo><mi>a</mi></math></div>
+  <div>反向　<math><msub><mi>g</mi><mi>x</mi></msub><mo>⟵</mo><mi>A</mi><mo>⟵</mo><msub><mi>g</mi><mi>u</mi></msub><mo>⟵</mo><mi>B</mi><mo>⟵</mo><mi>t</mi><mo>−</mo><mi>a</mi></math></div>
+</figure>
+<p><a href="../../src/main/java/com/luoxq/ann/LinkedNeuralNetwork.java">LinkedNeuralNetwork</a> 的前向循环从第一个子网络走到最后一个。反向循环从数组末端开始，每次将一个子网络返回的向量传给前一个子网络。</p>
+<p>把第 4 章的两层计算拆成 A 和 B。输出端传入 B 的是 <math><mn>1</mn><mo>−</mo><mn>0.442491</mn><mo>=</mo><mn>0.557509</mn></math>。B 在内部乘上自己的 Sigmoid 导数，再使用原权重把信号传回，得到 <math><mo stretchy="false">(</mo><mn>0.137533</mn><mo separator="true">,</mo><mo>−</mo><mn>0.137533</mn><mo stretchy="false">)</mo></math>。这个向量直接传给 A 的 <code>train(cost)</code>。</p>
+<p>如果把它误当成 A 的目标值，调用 <code>A.train(x, g)</code>，A 就会再减一次自己的输出 <math><mo stretchy="false">(</mo><mn>0.5</mn><mo separator="true">,</mo><mn>0.731059</mn><mo stretchy="false">)</mo></math>。第一个分量会变成负值，更新方向反了。这正是两个重载必须分开的原因。</p>
+
+<h2 id="s6-3"><span>6.3</span>并联怎样拆分输入</h2>
+<p><a href="../../src/main/java/com/luoxq/ann/ParallelNeuralNetwork.java">ParallelNeuralNetwork</a> 将输入分段，每段只送给一个分支。以 <a href="../../src/test/java/com/luoxq/ann/SevenDigitTest.java">SevenDigitTest.testParallelNeuralNetwork()</a> 为例，先用一个普通网络把七个灯段变成十个值，再分别处理前五项和后五项。</p>
+<figure class="flow">
+  <div>7 个灯段 → 10 个隐藏值</div>
+  <div class="branches"><span>前 5 项 → 分支 A → 类别 0～4</span><span>后 5 项 → 分支 B → 类别 5～9</span></div>
+  <div>合并为 10 项输出</div>
+</figure>
+<p>举例来说，真实类别是 8，目标向量中全局下标 8 的那一个 1 落在 B 的局部下标 3。A 的五个目标全是 0。如果 A 的分数过高，它也会收到需要降低输出的信号。</p>
+<p>反向时先按照<strong>各分支的输出长度</strong>切分 <code>cost</code>，再按照<strong>各分支的输入长度</strong>拼回返回值。这两个长度可以不同。并联描述的是连接关系，当前实现依次执行各分支。</p>
+
+<h2 id="s6-4"><span>6.4</span>用零块理解连接限制</h2>
+<p>把两组输入写成一列，最后一层的加权输入可以表示成</p>
+<div class="equation">
+  <math display="block"><mrow><mo fence="true">[</mo><mtable><mtr><mtd><mstyle displaystyle="false"><msub><mi>z</mi><mi>A</mi></msub></mstyle></mtd></mtr><mtr><mtd><mstyle displaystyle="false"><msub><mi>z</mi><mi>B</mi></msub></mstyle></mtd></mtr></mtable><mo fence="true">]</mo></mrow><mo>=</mo><mrow><mo fence="true">[</mo><mtable><mtr><mtd><mstyle displaystyle="false"><msub><mi>W</mi><mi>A</mi></msub></mstyle></mtd><mtd><mstyle displaystyle="false"><mn>0</mn></mstyle></mtd></mtr><mtr><mtd><mstyle displaystyle="false"><mn>0</mn></mstyle></mtd><mtd><mstyle displaystyle="false"><msub><mi>W</mi><mi>B</mi></msub></mstyle></mtd></mtr></mtable><mo fence="true">]</mo></mrow><mrow><mo fence="true">[</mo><mtable><mtr><mtd><mstyle displaystyle="false"><msub><mi>u</mi><mi>A</mi></msub></mstyle></mtd></mtr><mtr><mtd><mstyle displaystyle="false"><msub><mi>u</mi><mi>B</mi></msub></mstyle></mtd></mtr></mtable><mo fence="true">]</mo></mrow><mo>+</mo><mrow><mo fence="true">[</mo><mtable><mtr><mtd><mstyle displaystyle="false"><msub><mi>b</mi><mi>A</mi></msub></mstyle></mtd></mtr><mtr><mtd><mstyle displaystyle="false"><msub><mi>b</mi><mi>B</mi></msub></mstyle></mtd></mtr></mtable><mo fence="true">]</mo></mrow><mo>.</mo></math>
+</div>
+<p>两个零块表示根本没有这些连接。前五项改变时，分支 B 这一步的计算不受影响。不过在七段数码管实验中，两组隐藏值都来自第一层全连接计算，原来的七个灯段仍可能影响所有输出。</p>
+<p>比较三种连接方式的训练成本时，可以先数一数参数。</p>
+<div class="table-wrap">
+<table>
+<thead>
+  <tr><th scope="col">实现</th><th scope="col" class="num">第一段参数</th><th scope="col" class="num">后一段参数</th><th scope="col" class="num">总数</th></tr>
+</thead>
+<tbody>
+  <tr><td>单个全连接网络</td><td class="num">80</td><td class="num"><math><mn>10</mn><mo stretchy="false">(</mo><mn>10</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>110</mn></math></td><td class="num">190</td></tr>
+  <tr><td>两个网络串联</td><td class="num">80</td><td class="num"><math><mn>10</mn><mo stretchy="false">(</mo><mn>10</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>110</mn></math></td><td class="num">190</td></tr>
+  <tr><td>串联后接两个并联分支</td><td class="num">80</td><td class="num"><math><mn>2</mn><mo>×</mo><mn>5</mn><mo stretchy="false">(</mo><mn>5</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>60</mn></math></td><td class="num">140</td></tr>
+</tbody>
+</table>
+</div>
+<p>后者少了 50 个权重。参数少能节省乘法，也限制了直接组合特征的方式。它是否更快还受数组切分、复制和运行环境影响。三种结构在<a href="../experiments.md#七段数码管">七段数码管实验</a>里都通过了拟合检查。</p>
+
+<h2 id="s6-5"><span>6.5</span>练习</h2>
+<ol>
+<li>分支 A 接受两个值、输出三个值，B 接受四个值、输出一个值。若上游交给并联网络的输出误差为 <math><mo stretchy="false">(</mo><mn>0.2</mn><mo separator="true">,</mo><mo>−</mo><mn>0.1</mn><mo separator="true">,</mo><mn>0.3</mn><mo separator="true">,</mo><mn>0.4</mn><mo stretchy="false">)</mo></math>，两个分支各收到什么？返回给前一层几个数？</li>
+<li>把完全相同的权重与偏置分别装入一个两层计算和两个串联子网络，两者前向结果是否应当一致？只让层宽相同就足够吗？</li>
+</ol>
+<details class="answers">
+<summary>参考解答</summary>
+<ol>
+<li>A 收到前三项，B 收到最后的 0.4。A 向前返回两项，B 返回四项，共六项。</li>
+<li>若激活、运算顺序和输入也相同，结果应一致。只指定相同层宽时，两次随机初始化一般产生不同权重。若要比较一步训练后的结果，还须使用相同学习率、样本与初始状态。</li>
+</ol>
+</details>
+</article>
+
+<nav class="pager" aria-label="章节导航">
+  <a href="05-backprop.html" rel="prev"><span>← 上一章</span>反向传播与梯度检验</a>
+  <a href="07-xavier.html" rel="next"><span>下一章 →</span>为什么初始权重会改变训练结果</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

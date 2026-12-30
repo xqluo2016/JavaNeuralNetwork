@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 7 章　为什么初始权重会改变训练结果 · 用 Java 学神经网络</title>
+  <link rel="stylesheet" href="book.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header>
+  <a class="brand" href="index.html">用 Java 学神经网络</a>
+  <nav aria-label="相关资料"><a href="../../README.md">项目首页</a><a href="../experiments.md">实验记录</a></nav>
+</header>
+<div class="layout">
+<aside>
+  <a class="volume" href="index.html#contents">目录　第一卷 · 全连接网络</a>
+  <nav aria-label="页内目录">
+    <a href="#s7-1"><span>7.1</span>为什么不能把权重都设为零</a>
+    <a href="#s7-2"><span>7.2</span>为什么连接越多，单个权重通常要越小</a>
+    <a href="#s7-3"><span>7.3</span>从两个方向推导 Xavier 的尺度</a>
+    <a href="#s7-4"><span>7.4</span>在训练之前测量饱和</a>
+    <a href="#s7-5"><span>7.5</span>把初始化和训练结果联系起来</a>
+    <a href="#s7-6"><span>7.6</span>练习</a>
+  </nav>
+</aside>
+<main id="main">
+<article>
+<div class="opening">
+  <div class="kicker">第 7 章</div>
+  <h1>为什么初始权重会改变训练结果</h1>
+</div>
+<p class="lead">在字体实验中，给原有网络加上 192 个隐藏神经元后，训练八轮，95 个测试字符仅猜对两个。是在训练数据里找不到规律，还是误差信号传不回来？先观察初始化时发生了什么。</p>
+
+<h2 id="s7-1"><span>7.1</span>为什么不能把权重都设为零</h2>
+<p>考虑同一层中的两个隐藏神经元。如果它们的输入权重、偏置、连接到下一层的对应权重都一样，那么它们对同一输入产生相同激活，反向时收到相同信号，更新后仍然相同。这样的两个单元一直在做重复的事。</p>
+<p>独立随机抽样可以打破这种对称。偏置可以统一从 0 开始，因为不同的输入权重已经让神经元有所区别。那么，随机数应该有多大？</p>
+
+<h2 id="s7-2"><span>7.2</span>为什么连接越多，单个权重通常要越小</h2>
+<p>用 <math><mi>E</mi><mo stretchy="false">[</mo><mi>X</mi><mo stretchy="false">]</mo></math> 表示随机变量的平均值，方差 <math><mi mathvariant="normal">Var</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo><mo>=</mo><mi>E</mi><mo stretchy="false">[</mo><mo stretchy="false">(</mo><mi>X</mi><mo>−</mo><mi>E</mi><mo stretchy="false">[</mo><mi>X</mi><mo stretchy="false">]</mo><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo stretchy="false">]</mo></math> 描述它在均值周围分散的程度。标准差是方差的平方根。若两个随机变量相互独立，它们的和的方差等于两个方差之和。</p>
+<p>固定一幅图片 <math><mi>x</mi></math>，令一个神经元的权重独立、均值为 0、方差为 <math><mi>v</mi></math>，先把偏置设为零。对于 <math><mi>z</mi><mo>=</mo><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>w</mi><mi>i</mi></msub><msub><mi>x</mi><mi>i</mi></msub></math>，</p>
+<div class="equation">
+  <math display="block"><mi>E</mi><mo stretchy="false">[</mo><mi>z</mi><mo>∣</mo><mi>x</mi><mo stretchy="false">]</mo><mo>=</mo><mn>0</mn><mo separator="true">,</mo></math>
+  <math display="block"><mi mathvariant="normal">Var</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>z</mi><mo>∣</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mi>v</mi><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup><mo>.</mo></math>
+</div>
+<p>为什么没有交叉项？展开 <math><msup><mi>z</mi><mn>2</mn></msup></math> 会出现 <math><msub><mi>w</mi><mi>i</mi></msub><msub><mi>w</mi><mi>j</mi></msub><msub><mi>x</mi><mi>i</mi></msub><msub><mi>x</mi><mi>j</mi></msub></math>。当 <math><mi>i</mi><mo mathvariant="normal">≠</mo><mi>j</mi></math> 时，独立且均值为零使 <math><mi>E</mi><mo stretchy="false">[</mo><msub><mi>w</mi><mi>i</mi></msub><msub><mi>w</mi><mi>j</mi></msub><mo stretchy="false">]</mo><mo>=</mo><mn>0</mn></math>。留下的正是每一项的平方。</p>
+<p>假设输入有 100 项，每项都为 1。如果每个权重的标准差为 1，<math><mi>z</mi></math> 的标准差就是 10。第 3 章表明，<math><mi>z</mi><mo>=</mo><mn>10</mn></math> 时 Sigmoid 的斜率已经低于 0.00005。若把权重标准差改为 0.1，<math><mi>z</mi></math> 的标准差只有 1。这个例子说明，<strong>单个权重看起来普通，累加后却可能让神经元饱和</strong>。</p>
+
+<h2 id="s7-3"><span>7.3</span>从两个方向推导 Xavier 的尺度</h2>
+<p>记输入数为 <math><mi>n</mi></math>，输出数为 <math><mi>m</mi></math>。假设各输入有相近的二阶矩 <math><mi>q</mi><mo>=</mo><mi>E</mi><mo stretchy="false">[</mo><msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup><mo stretchy="false">]</mo></math>，当前层随机权重与输入独立。前向加权和的二阶矩约为 <math><mi>n</mi><mi>v</mi><mi>q</mi></math>。希望它与 <math><mi>q</mi></math> 同量级，就会考虑 <math><mi>v</mi><mo>≈</mo><mn>1</mn><mi mathvariant="normal">/</mi><mi>n</mi></math>。</p>
+<p>反向传播里有 <math><msup><mi>W</mi><mi mathvariant="sans-serif">T</mi></msup><mi>δ</mi></math>，每个输入要累加来自 <math><mi>m</mi></math> 个输出的信号。若也作近似独立的简化，忽略激活导数带来的额外缩放，反向对应的条件是 <math><mi>v</mi><mo>≈</mo><mn>1</mn><mi mathvariant="normal">/</mi><mi>m</mi></math>。</p>
+<p>当两边宽度不同，两个条件无法同时精确成立。Xavier 使用平均连接数作为折中，令两个方向的近似方差倍率平均为 1。</p>
+<div class="equation">
+  <math display="block"><mfrac><mrow><mi>n</mi><mi>v</mi><mo>+</mo><mi>m</mi><mi>v</mi></mrow><mn>2</mn></mfrac><mo>=</mo><mn>1</mn><mspace width="1em"/><mo>⟹</mo><mspace width="1em"/><mi>v</mi><mo>=</mo><mfrac><mn>2</mn><mrow><mi>n</mi><mo>+</mo><mi>m</mi></mrow></mfrac><mo separator="true">,</mo></math>
+  <math display="block"><mi>s</mi><mo>=</mo><msqrt><mfrac><mn>2</mn><mrow><mi>n</mi><mo>+</mo><mi>m</mi></mrow></mfrac></msqrt><mo>.</mo></math>
+</div>
+<p>这是初始化尺度的近似推导。Sigmoid 输出通常不以零为中心，导数也小于等于 0.25，反向信号与参数并非完全独立。因此不能由此保证任意深度的梯度都保持不变。</p>
+<p><a href="../../src/main/java/com/luoxq/ann/SigmoidNeuralNetwork.java">构造函数</a> 中最关键的两行如下，省略了中间的循环。</p>
+<pre><code class="language-java">double stdDev = java.lang.Math.sqrt(2.0 / (fanIn + fanOut));
+row[j] = rand.nextGaussian() * stdDev;
+</code></pre>
+<p><code>nextGaussian()</code> 生成标准正态随机数，乘上 <math><mi>s</mi></math> 后方差才是 <math><msup><mi>s</mi><mn>2</mn></msup></math>。常见错误是把方差 <math><mi>v</mi></math> 直接当作乘数，得到的实际方差会变成 <math><msup><mi>v</mi><mn>2</mn></msup></math>。</p>
+<div class="table-wrap">
+<table>
+<thead>
+  <tr><th scope="col">字体网络中的连接</th><th scope="col" class="num"><math><mi>n</mi></math></th><th scope="col" class="num"><math><mi>m</mi></math></th><th scope="col" class="num">方差</th><th scope="col" class="num">标准差</th></tr>
+</thead>
+<tbody>
+  <tr><td>输入到隐藏</td><td class="num">176</td><td class="num">192</td><td class="num">0.005435</td><td class="num">0.073721</td></tr>
+  <tr><td>隐藏到输出</td><td class="num">192</td><td class="num">95</td><td class="num">0.006969</td><td class="num">0.083478</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="s7-4"><span>7.4</span>在训练之前测量饱和</h2>
+<p>为了分开观察权重尺度和偏置的作用，本书用当前 Java 实现做了一次<strong>仅前向计算</strong>的补充实验。没有用测试集选参数，也没有调用训练方法。</p>
+<p>约定激活值 <math><mi>a</mi><mo>&lt;</mo><mn>0.01</mn></math> 或 <math><mi>a</mi><mo>&gt;</mo><mn>0.99</mn></math> 时记一次饱和，此时 <math><mi>a</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo stretchy="false">)</mo><mo>&lt;</mo><mn>0.0099</mn></math>。这是本实验便于统计的阈值。对同一层，饱和比例等于满足条件的激活数除以全部激活数。</p>
+<div class="table-wrap">
+<table>
+<thead>
+  <tr><th scope="col">权重分布</th><th scope="col">偏置</th><th scope="col" class="num">隐藏层饱和比例</th><th scope="col" class="num">输出层饱和比例</th><th scope="col" class="num">输出层平均导数</th></tr>
+</thead>
+<tbody>
+  <tr><td>标准正态</td><td>标准正态</td><td class="num">21.43%</td><td class="num">60.74%</td><td class="num">0.04379</td></tr>
+  <tr><td>标准正态</td><td>全零</td><td class="num">19.64%</td><td class="num">60.43%</td><td class="num">0.04418</td></tr>
+  <tr><td>Xavier 正态</td><td>标准正态</td><td class="num">0.00%</td><td class="num">0.00%</td><td class="num">0.19208</td></tr>
+  <tr><td>Xavier 正态</td><td>全零</td><td class="num">0.00%</td><td class="num">0.00%</td><td class="num">0.23068</td></tr>
+</tbody>
+</table>
+</div>
+<figure><a href="figures/initialization.svg"><img src="figures/initialization.svg" alt="固定零偏置时的输出激活值分布。标准正态权重让大量输出集中在两端，Xavier 初始化使它们更多地落在中间。"></a></figure>
+<p>图中仅比较两组零偏置实验。每根柱子统计宽度为 0.05 的区间，纵轴是落入该区间的激活值占比。最外两根柱子还包含未超过饱和阈值的数值，不能把它们的高度相加当成表中的饱和比例。</p>
+<h3>怎样复核这张表</h3>
+<ol>
+<li>通过 <a href="../../src/main/java/com/luoxq/ann/app/FontRecognizer.java">FontRecognizer</a> 读取保存的训练数据。用全部 37,905 条训练记录按列求均值，仅取前 95 条，即第一款字体 Agency FB，减去这些均值。</li>
+<li>使用 176 个输入、192 个隐藏单元、95 个输出。每种配置分别用 <code>new Random(seed)</code>，种子依次取 0 到 9。每个种子都从同一个随机序列起点开始。</li>
+<li>在 <code>com.luoxq.ann</code> 包内的临时检查中，按层、行、列的顺序重新填入全部权重，以便让不同组共享同一批标准正态样本。Xavier 组乘以各自的 <math><mi>s</mi></math>。所有权重填完后，随机偏置组再依次取样，另一组保留零偏置。</li>
+<li>对每条输入调用 <code>feedforward</code>，立即从 <code>xs[1]</code> 和 <code>xs[2]</code> 分别统计。隐藏层共观察 <math><mn>10</mn><mo>×</mo><mn>95</mn><mo>×</mo><mn>192</mn><mo>=</mo><mn>182,400</mn></math> 个激活，输出层共 90,250 个。第一行输出层有 54,814 个满足阈值。</li>
+</ol>
+<p>比较第一、二行，单独把偏置清零，输出层饱和比例只下降了约 0.31 个百分点。比较第二、四行，保持零偏置，把权重改为 Xavier 后，观察到的饱和数降为零。再看第三、四行，虽然饱和数都为零，平均导数仍有差别。只统计一个阈值会漏掉这部分信息。</p>
+<p>实验只覆盖一款训练字体和十个初值。不同神经元共享输入，上述激活也不能当作九万多张独立图片。此表描述信号传播状态，不是分类准确率。</p>
+
+<h2 id="s7-5"><span>7.5</span>把初始化和训练结果联系起来</h2>
+<p><a href="../experiments.md#初始化对照实验">既有的八轮训练记录</a>显示，在相同的字体网络和学习率下，使用标准正态权重与随机偏置时，95 个字符中只认对了 2 个。改用 Xavier 权重与零偏置后，另一次运行认对了全部 95 个。两次都只在预测错误时更新，因此早期识别率越高，通常需要执行的反向传播次数就越少。</p>
+<p>两张表回答不同的问题。前向实验直接测量饱和，支持“缩小权重能改善初始导数”的解释。训练记录展示了最终表现，但随机初值也变化了，无法单凭两次训练给出平均提升幅度。若要比较长期收益，应对每种配置用多组相同的种子配对训练。</p>
+
+<h2 id="s7-6"><span>7.6</span>练习</h2>
+<ol>
+<li>输入和输出均为 64 的层，Xavier 标准差是多少？输入和输出都变成 256 时呢？</li>
+<li>某层所有输出都接近 0.5，另一层一半输出为 0.001，另一半为 0.999。两层的平均值相同，平均导数也相同吗？</li>
+<li><a href="../../src/test/java/com/luoxq/ann/SigmoidNeuralNetworkTest.java">SigmoidNeuralNetworkTest</a> 同时检查平均输出、权重方差和偏置。为什么不能只保留平均输出检查？</li>
+</ol>
+<details class="answers">
+<summary>参考解答</summary>
+<ol>
+<li>分别为 <math><mn>1</mn><mi mathvariant="normal">/</mi><mn>8</mn></math> 和 <math><mn>1</mn><mi mathvariant="normal">/</mi><mn>16</mn></math>。连接数变成四倍，权重标准差减半。</li>
+<li>第一层约为 0.25，第二层约为 0.000999。平均输出相同不能说明学习信号一样强。</li>
+<li>两端对称的饱和分布也能通过平均输出检查。逐层的参数检查能直接发现方差使用错误、偏置未清零等问题，激活检查则能发现参数与数据尺度配合不当。</li>
+</ol>
+</details>
+</article>
+
+<nav class="pager" aria-label="章节导航">
+  <a href="06-composition.html" rel="prev"><span>← 上一章</span>串联、并联与误差传递</a>
+  <a href="08-mnist.html" rel="next"><span>下一章 →</span>在 MNIST 上设计训练与评估</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

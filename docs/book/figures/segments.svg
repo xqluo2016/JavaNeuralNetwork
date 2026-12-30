@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 204" role="img" aria-labelledby="title desc">
+  <title id="title">七段数码管的输入位置</title>
+  <desc id="desc">数字 0 的中间灯段 d 熄灭，数字 8 的全部七段都点亮。</desc>
+  <defs>
+    <path id="middle" d="M4 60l6-6h48l6 6-6 6H10z"/>
+    <g id="outer">
+      <path id="top" d="M4 4l6-6h48l6 6-6 6H10z"/>
+      <use href="#top" y="112"/>
+      <path id="side" d="M2 6l6 6v40l-6 6-6-6V12z"/>
+      <use href="#side" x="64"/>
+      <use href="#side" y="56"/>
+      <use href="#side" x="64" y="56"/>
+    </g>
+  </defs>
+  <rect width="660" height="204" rx="10" fill="#f2f7f7"/>
+  <g transform="translate(86 42)" font-family="Cambria, serif" font-style="italic" font-size="23" text-anchor="middle" fill="#164958">
+    <use href="#outer" fill="#80a5af"/>
+    <use href="#middle" fill="#d07830"/>
+    <text x="34" y="-10">a</text>
+    <text x="-21" y="38">b</text><text x="89" y="38">c</text>
+    <text x="34" y="47" fill="#a44c11">d</text>
+    <text x="-21" y="96">e</text><text x="89" y="96">f</text>
+    <text x="34" y="146">g</text>
+  </g>
+  <path d="M235 34v136" stroke="#c9dcdc"/>
+  <g fill="#147674">
+    <use href="#outer" x="316" y="42"/>
+    <use href="#middle" x="316" y="42" fill="#dce7e8"/>
+    <use href="#outer" x="504" y="42"/>
+    <use href="#middle" x="504" y="42" fill="#d07830"/>
+  </g>
+</svg>

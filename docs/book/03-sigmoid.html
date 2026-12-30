@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 3 章　Sigmoid、导数与链式法则 · 用 Java 学神经网络</title>
+  <link rel="stylesheet" href="book.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header>
+  <a class="brand" href="index.html">用 Java 学神经网络</a>
+  <nav aria-label="相关资料"><a href="../../README.md">项目首页</a><a href="../experiments.md">实验记录</a></nav>
+</header>
+<div class="layout">
+<aside>
+  <a class="volume" href="index.html#contents">目录　第一卷 · 全连接网络</a>
+  <nav aria-label="页内目录">
+    <a href="#s3-1"><span>3.1</span>从直线到 S 形曲线</a>
+    <a href="#s3-2"><span>3.2</span>为什么可以用输出算导数</a>
+    <a href="#s3-3"><span>3.3</span>链式法则的直观含义</a>
+    <a href="#s3-4"><span>3.4</span>对照两个容易混淆的实现</a>
+    <a href="#s3-5"><span>3.5</span>练习</a>
+  </nav>
+</aside>
+<main id="main">
+<article>
+<div class="opening">
+  <div class="kicker">第 3 章</div>
+  <h1>Sigmoid、导数与链式法则</h1>
+</div>
+<p class="lead">线性神经元可以拟合直线。若目标是一条先缓慢上升、再急剧上升、最后趋于平缓的曲线，就需要一个非线性函数。本章从 <a href="../../src/main/java/com/luoxq/ann/SingleSigmoidNeuron.java">SingleSigmoidNeuron</a> 的 <code>f</code> 方法出发，推导训练中最常用的一条公式。</p>
+
+<h2 id="s3-1"><span>3.1</span>从直线到 S 形曲线</h2>
+<div class="equation">
+  <math display="block"><mi>z</mi><mo>=</mo><mi>w</mi><mi>x</mi><mo>+</mo><mi>b</mi><mo separator="true">,</mo></math>
+  <math display="block"><mi>a</mi><mo>=</mo><mi>σ</mi><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi></mrow></msup></mrow></mfrac><mo>.</mo></math>
+</div>
+<p>这里 <math><mi>e</mi></math> 是自然对数的底，约为 2.71828。<math><mi>z</mi></math> 称为激活前的输入，<math><mi>a</mi></math> 是激活后的输出。若 <math><mi>w</mi><mo>&gt;</mo><mn>0</mn></math>，曲线从左向右上升。当 <math><mi>z</mi><mo>=</mo><mn>0</mn></math> 时，<math><mi>a</mi><mo>=</mo><mn>0.5</mn></math>，所以曲线的中点位于 <math><mi>x</mi><mo>=</mo><mo>−</mo><mi>b</mi><mi mathvariant="normal">/</mi><mi>w</mi></math>。改变偏置会移动它，增大权重的绝对值会让中点附近的曲线更陡。</p>
+<div class="table-wrap">
+<table>
+<thead>
+  <tr><th scope="col" class="num"><math><mi>z</mi></math></th><th scope="col" class="num"><math><mi>σ</mi><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></math></th><th scope="col" class="num"><math><msup><mi>σ</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></math></th></tr>
+</thead>
+<tbody>
+  <tr><td class="num">−10</td><td class="num">0.000045</td><td class="num">0.000045</td></tr>
+  <tr><td class="num">−5</td><td class="num">0.006693</td><td class="num">0.006648</td></tr>
+  <tr><td class="num">−1</td><td class="num">0.268941</td><td class="num">0.196612</td></tr>
+  <tr><td class="num">0</td><td class="num">0.500000</td><td class="num">0.250000</td></tr>
+  <tr><td class="num">1</td><td class="num">0.731059</td><td class="num">0.196612</td></tr>
+  <tr><td class="num">5</td><td class="num">0.993307</td><td class="num">0.006648</td></tr>
+  <tr><td class="num">10</td><td class="num">0.999955</td><td class="num">0.000045</td></tr>
+</tbody>
+</table>
+</div>
+<figure><a href="figures/sigmoid.svg"><img src="figures/sigmoid.svg" alt="Sigmoid 的输出和导数。输入为零时输出为 0.5，斜率为 0.25。"></a></figure>
+<p>沿着横轴对照两幅图。左图最陡的位置正好对应右图的最高点。在曲线两端，即使改变 <math><mi>z</mi></math>，输出也几乎不动。这一现象叫<strong>饱和</strong>。</p>
+
+<h2 id="s3-2"><span>3.2</span>为什么可以用输出算导数</h2>
+<p>先把函数写成 <math><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi></mrow></msup><msup><mo stretchy="false">)</mo><mrow><mo>−</mo><mn>1</mn></mrow></msup></math>。对外层的倒数求导得到 <math><mo>−</mo><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi></mrow></msup><msup><mo stretchy="false">)</mo><mrow><mo>−</mo><mn>2</mn></mrow></msup></math>，对内层求导得到 <math><mo>−</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi></mrow></msup></math>。两个变化率相乘，负号相消。</p>
+<div class="equation">
+  <math display="block"><mtable class="aligned"><mtr><mtd><mstyle displaystyle="true"><mrow><msup><mi>σ</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></mrow></mstyle></mtd><mtd><mstyle displaystyle="true"><mrow><mo>=</mo><mfrac><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi></mrow></msup><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi></mrow></msup><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></mfrac></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle displaystyle="true"></mstyle></mtd><mtd><mstyle displaystyle="true"><mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi></mrow></msup></mrow></mfrac><mrow><mo fence="true">(</mo><mn>1</mn><mo>−</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi></mrow></msup></mrow></mfrac><mo fence="true">)</mo></mrow></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle displaystyle="true"></mstyle></mtd><mtd><mstyle displaystyle="true"><mrow><mo>=</mo><mi>a</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo stretchy="false">)</mo><mo>.</mo></mrow></mstyle></mtd></mtr></mtable></math>
+</div>
+<p>因为 <math><mi>a</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn><mi mathvariant="normal">/</mi><mn>4</mn><mo>−</mo><mo stretchy="false">(</mo><mi>a</mi><mo>−</mo><mn>1</mn><mi mathvariant="normal">/</mi><mn>2</mn><msup><mo stretchy="false">)</mo><mn>2</mn></msup></math>，导数最大为 <math><mn>1</mn><mi mathvariant="normal">/</mi><mn>4</mn></math>。<a href="../../src/main/java/com/luoxq/ann/Math.java">Math.sigmoidPrime</a> 接受的是 <math><mi>z</mi></math>，在内部重新计算 Sigmoid。如果手头已有激活值 <math><mi>a</mi></math>，可以直接用 <math><mi>a</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo stretchy="false">)</mo></math>。把 <math><mi>a</mi></math> 传给 <code>sigmoidPrime</code> 会再做一次激活，得到另一个数。</p>
+
+<h2 id="s3-3"><span>3.3</span>链式法则的直观含义</h2>
+<p>把 <math><mi>w</mi></math> 微调一点，先影响 <math><mi>z</mi></math>，再影响 <math><mi>a</mi></math>，最后影响损失。每一步对上一步的敏感程度相乘，就是链式法则。</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">输入与输出</th><th scope="col">运算</th><th scope="col">局部斜率</th></tr></thead>
+<tbody>
+  <tr><td><math><mi>w</mi><mo>→</mo><mi>z</mi></math></td><td>乘以 <math><mi>x</mi></math> 再加偏置</td><td><math><mi>x</mi></math></td></tr>
+  <tr><td><math><mi>z</mi><mo>→</mo><mi>a</mi></math></td><td>经过 Sigmoid</td><td><math><mi>a</mi><mo>(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo>)</mo></math></td></tr>
+  <tr><td><math><mi>a</mi><mo>→</mo><mi>L</mi></math></td><td>与目标 <math><mi>t</mi></math> 比较，计算半平方误差</td><td><math><mi>a</mi><mo>−</mo><mi>t</mi></math></td></tr>
+</tbody>
+</table>
+</div>
+<p>对半平方误差 <math><mi>L</mi><mo>=</mo><mo stretchy="false">(</mo><mi>a</mi><mo>−</mo><mi>t</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mi mathvariant="normal">/</mi><mn>2</mn></math> 有</p>
+<div class="equation">
+  <math display="block"><mfrac><mrow><mi mathvariant="normal">∂</mi><mi>L</mi></mrow><mrow><mi mathvariant="normal">∂</mi><mi>w</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mi mathvariant="normal">∂</mi><mi>L</mi></mrow><mrow><mi mathvariant="normal">∂</mi><mi>a</mi></mrow></mfrac><mfrac><mrow><mi mathvariant="normal">∂</mi><mi>a</mi></mrow><mrow><mi mathvariant="normal">∂</mi><mi>z</mi></mrow></mfrac><mfrac><mrow><mi mathvariant="normal">∂</mi><mi>z</mi></mrow><mrow><mi mathvariant="normal">∂</mi><mi>w</mi></mrow></mfrac><mo>=</mo><mo stretchy="false">(</mo><mi>a</mi><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo><mi>a</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo stretchy="false">)</mo><mi>x</mi><mo>.</mo></math>
+</div>
+<p>偏置的公式只需将最后的 <math><mi>x</mi></math> 换成 1。取 <math><mi>x</mi><mo>=</mo><mn>2</mn><mo separator="true">,</mo><mi>w</mi><mo>=</mo><mn>0.5</mn><mo separator="true">,</mo><mi>b</mi><mo>=</mo><mo>−</mo><mn>1</mn><mo separator="true">,</mo><mi>t</mi><mo>=</mo><mn>1</mn></math>，则 <math><mi>z</mi><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mi>a</mi><mo>=</mo><mn>0.5</mn></math>。权重梯度为 <math><mo>−</mo><mn>0.25</mn></math>，偏置梯度为 <math><mo>−</mo><mn>0.125</mn></math>。学习率取 0.4，一步后得到 <math><mi>w</mi><mo>=</mo><mn>0.6</mn><mo separator="true">,</mo><mi>b</mi><mo>=</mo><mo>−</mo><mn>0.95</mn></math>。新 <math><mi>z</mi><mo>=</mo><mn>0.25</mn></math>，输出约为 0.5622，向目标靠近。</p>
+<p>若一开始 <math><mi>z</mi><mo>=</mo><mo>−</mo><mn>10</mn></math> 而目标仍为 1，预测几乎完全错误，但 <math><mo stretchy="false">∣</mo><mi mathvariant="normal">∂</mi><mi>L</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">∂</mi><mi>z</mi><mo stretchy="false">∣</mo></math> 仅约 0.000045。模型犯了很大的错，传回的更新信号却很小。这正是第 7 章要解决的初始化问题。</p>
+
+<h2 id="s3-4"><span>3.4</span>对照两个容易混淆的实现</h2>
+<p><strong>单神经元练习。</strong> <code>SingleSigmoidNeuron</code> 复用父类的绝对误差方向。沿用第 2 章的目标时，理论上的权重更新方向应为</p>
+<div class="equation">
+  <math display="block"><mo>−</mo><mi mathvariant="normal">sign</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>a</mi><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo><mtext> </mtext><msup><mi>σ</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mi>x</mi><mo>.</mo></math>
+</div>
+<p><code>gradient(x, y)</code> 先通过父类取得绝对误差的更新方向，再调用 <code>dz(z(x))</code>，用当前的加权输入 <math><mi>z</mi><mo>=</mo><mi>w</mi><mi>x</mi><mo>+</mo><mi>b</mi></math> 计算激活函数的导数。目标值 <code>y</code> 用来判断预测偏高还是偏低。即使输入和目标都不变，随着参数更新，<math><mi>z</mi></math> 和局部斜率也会变化。</p>
+<p><strong>多层网络。</strong> <a href="../../src/main/java/com/luoxq/ann/SigmoidNeuralNetwork.java">SigmoidNeuralNetwork.train</a> 使用 <code>signmoidPrime(zs[i])</code>。这里保留源码实际拼写。传入的是本层激活前的数值，配合 <code>expect - output</code>，对应本章的半平方误差推导。</p>
+<p><a href="../../src/test/java/com/luoxq/ann/SingleSigmoidNeuronTest.java">SingleSigmoidNeuronTest</a> 以 <math><mi>t</mi><mo>=</mo><mi>σ</mi><mo stretchy="false">(</mo><mn>3</mn><mi>x</mi><mo>+</mo><mn>3</mn><mo stretchy="false">)</mo></math> 生成数据，在 <math><mo stretchy="false">[</mo><mo>−</mo><mn>3</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">)</mo></math> 内采样，覆盖曲线中点 <math><mi>x</mi><mo>=</mo><mo>−</mo><mn>1</mn></math> 的两侧。若只取非负输入，目标至少约为 0.9526，样本就会集中在曲线的上端。测试还通过<a href="05-backprop.html">有限差分</a>分别核对权重和偏置的更新方向。</p>
+
+<h2 id="s3-5"><span>3.5</span>练习</h2>
+<ol>
+<li>对 <math><mi>σ</mi><mo stretchy="false">(</mo><mn>3</mn><mi>x</mi><mo>+</mo><mn>3</mn><mo stretchy="false">)</mo></math>，在哪个 <math><mi>x</mi></math> 位置附近采样最能看到输出随输入的变化？</li>
+<li>若手头只有 <math><mi>a</mi><mo>=</mo><mn>0.8</mn></math>，求 <math><msup><mi>σ</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></math>。能否恢复 <math><mi>z</mi></math>？</li>
+<li>给定 <math><mi>x</mi><mo>=</mo><mn>2</mn><mo separator="true">,</mo><mi>z</mi><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mi>t</mi><mo>=</mo><mn>1</mn></math>，求绝对误差下的权重更新方向。若误用目标值 <math><mi>t</mi></math> 代替 <math><mi>z</mi></math> 求激活导数，会得到什么结果？</li>
+</ol>
+<details class="answers">
+<summary>参考解答</summary>
+<ol>
+<li>令 <math><mn>3</mn><mi>x</mi><mo>+</mo><mn>3</mn><mo>=</mo><mn>0</mn></math>，得到 <math><mi>x</mi><mo>=</mo><mo>−</mo><mn>1</mn></math>。可以在它两侧采样。</li>
+<li>导数为 <math><mn>0.8</mn><mo>×</mo><mn>0.2</mn><mo>=</mo><mn>0.16</mn></math>。反解得 <math><mi>z</mi><mo>=</mo><mi>ln</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>a</mi><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>=</mo><mi>ln</mi><mo>⁡</mo><mn>4</mn></math>。</li>
+<li>正确的权重更新方向为 <math><mn>2</mn><mo>×</mo><mn>0.25</mn><mo>=</mo><mn>0.5</mn></math>。若误用目标值，就会得到 <math><mn>2</mn><mo>×</mo><mn>0.196612</mn><mo>≈</mo><mn>0.393224</mn></math>。这两个数均未乘学习率。</li>
+</ol>
+</details>
+</article>
+
+<nav class="pager" aria-label="章节导航">
+  <a href="02-linear.html" rel="prev"><span>← 上一章</span>一个神经元如何学会一条直线</a>
+  <a href="04-forward.html" rel="next"><span>下一章 →</span>全连接网络的前向计算</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 144" fill="none" stroke="#83cac0">
+  <defs>
+    <path id="links" d="M24 32L120 12 216 52M24 32L120 52 216 52M24 32L120 92 216 52M24 32L120 132 216 52"/>
+    <circle id="node" r="7" fill="#103c49" stroke-width="2"/>
+  </defs>
+  <g opacity=".58">
+    <use href="#links"/>
+    <use href="#links" transform="translate(0 144) scale(1 -1)"/>
+    <path d="M120 12L24 72 120 52M120 92L24 72 120 132"/>
+  </g>
+  <path d="M24 72L120 52 216 92" stroke="#ffc487" stroke-width="2.5"/>
+  <use href="#node" x="24" y="32"/><use href="#node" x="24" y="112"/>
+  <use href="#node" x="120" y="12"/><use href="#node" x="120" y="92"/>
+  <use href="#node" x="120" y="132"/><use href="#node" x="216" y="52"/>
+  <g fill="#ffc487" stroke="none">
+    <circle cx="24" cy="72" r="8"/><circle cx="120" cy="52" r="8"/><circle cx="216" cy="92" r="8"/>
+  </g>
+</svg>

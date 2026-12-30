@@ -2,7 +2,9 @@
 
 这个项目用 Java 数组实现前向计算和反向传播。你可以从一个 JUnit 测试开始，跟踪一组输入如何变成预测，再观察预测误差怎样改变权重和偏置。核心代码只依赖 JDK。
 
-系统学习请从[《用 Java 学神经网络》第一卷 · 全连接网络](docs/book/README.md)开始。全卷 11 章，包含[反向传播手算与梯度检验](docs/book/05-backprop.md)、[Xavier 初始化对照实验](docs/book/07-xavier.md)和章末练习。
+配套教材[《用 Java 学神经网络》第一卷 · 全连接网络](docs/book/index.html)共 11 章，包含[反向传播手算与梯度检验](docs/book/05-backprop.html)、[Xavier 初始化对照实验](docs/book/07-xavier.html)和章末练习。
+
+GitHub 文件页会显示 HTML 源码。下载或克隆仓库后，用新版浏览器打开 `docs/book/index.html` 即可离线阅读。公式使用原生 MathML，无需安装插件或启动服务器。
 
 ## 快速开始
 

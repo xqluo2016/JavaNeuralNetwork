@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 1 章　从七段数码管认识监督学习 · 用 Java 学神经网络</title>
+  <link rel="stylesheet" href="book.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header>
+  <a class="brand" href="index.html">用 Java 学神经网络</a>
+  <nav aria-label="相关资料"><a href="../../README.md">项目首页</a><a href="../experiments.md">实验记录</a></nav>
+</header>
+<div class="layout">
+<aside>
+  <a class="volume" href="index.html#contents">目录　第一卷 · 全连接网络</a>
+  <nav aria-label="页内目录">
+    <a href="#s1-1"><span>1.1</span>把一道识别题写成数组</a>
+    <a href="#s1-2"><span>1.2</span>分数、决策和误差</a>
+    <a href="#s1-3"><span>1.3</span>跟着测试读日志</a>
+    <a href="#s1-4"><span>1.4</span>练习</a>
+  </nav>
+</aside>
+<main id="main">
+<article>
+<div class="opening">
+  <div class="kicker">第 1 章</div>
+  <h1>从七段数码管认识监督学习</h1>
+</div>
+<p class="lead"><strong>先想一想。</strong> 如果一个程序把十个数字全认对了，是否还需要继续训练？回答之前，先看看测试究竟检查了什么。</p>
+
+<h2 id="s1-1"><span>1.1</span>把一道识别题写成数组</h2>
+<p>在 <a href="../../src/test/java/com/luoxq/ann/SevenDigitTest.java">SevenDigitTest</a> 中，<code>x</code> 的每行都是一幅极简的图。根据 0、1、7、8 等数字的编码，可以还原出七个输入的顺序。图中的字母代表数组位置。</p>
+<figure><img src="figures/segments.svg" alt="七个灯段从上到下为 a、b 和 c、d、e 和 f、g。数字 0 和 8 只有中间的 d 不同。"></figure>
+<div class="table-wrap">
+<table>
+<thead>
+  <tr><th scope="col">数字</th><th scope="col" class="num">a</th><th scope="col" class="num">b</th><th scope="col" class="num">c</th><th scope="col" class="num">d</th><th scope="col" class="num">e</th><th scope="col" class="num">f</th><th scope="col" class="num">g</th></tr>
+</thead>
+<tbody>
+  <tr><td>0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td></tr>
+  <tr><td>1</td><td class="num">0</td><td class="num">0</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">1</td><td class="num">0</td></tr>
+  <tr><td>7</td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">1</td><td class="num">0</td></tr>
+  <tr><td>8</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td></tr>
+</tbody>
+</table>
+</div>
+<p>只比较 0 和 8 时，正中间的 d 就足以区分两者。但 1 和 7 的 d 都熄灭，必须再看其他位置。学习的任务是从许多输入中找出对区分类别有用的组合。</p>
+<p>利用带有已知答案的样本学习预测规则，称为<strong>监督学习</strong>。对于数字 8，目标是十维向量 <code>[0,0,0,0,0,0,0,0,1,0]</code>。只有正确类别的位置取 1，这种表示称为<strong>独热编码</strong>。</p>
+<p>为什么不让网络直接输出一个数 8？那样若用平方误差，预测 7 的代价为 1，预测 0 的代价为 64。然而在灯段图中，0 只比 8 少一段。类别数字的算术距离未必表示图像的相似程度。使用十个输出就不必预先假定这种顺序。</p>
+
+<h2 id="s1-2"><span>1.2</span>分数、决策和误差</h2>
+<p><a href="../../src/main/java/com/luoxq/ann/SigmoidNeuralNetwork.java">SigmoidNeuralNetwork</a> 给每一类一个介于 0 和 1 之间的分数。数字识别取分数最高的下标，记作</p>
+<div class="equation">
+  <math display="block"><mover accent="true"><mi>c</mi><mo>ˆ</mo></mover><mo>=</mo><munder><mrow><mi mathvariant="normal">arg max</mi><mo>⁡</mo></mrow><mi>j</mi></munder><mspace width="0.24em"></mspace><msub><mi>a</mi><mi>j</mi></msub><mo>.</mo></math>
+</div>
+<p>代码中的 <a href="../../src/main/java/com/luoxq/ann/Math.java">Math.maxIndex</a> 从左向右扫描，只在发现更大的值时才更新下标。因此并列最高时会选第一个。十个 Sigmoid 输出独立计算，不能假设它们加起来等于 1。</p>
+<p>先把问题缩成三类，目标 <math><mi>t</mi><mo>=</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo separator="true">,</mo><mn>0</mn><mo stretchy="false">)</mo></math>。下面两次预测最高分都在下标 1。</p>
+<div class="table-wrap">
+<table>
+<thead>
+  <tr><th scope="col">预测 <math><mi>a</mi></math></th><th scope="col">分类是否正确</th><th scope="col" class="num">绝对误差总和</th><th scope="col" class="num">半平方误差</th></tr>
+</thead>
+<tbody>
+  <tr><td><math><mo stretchy="false">(</mo><mn>0.40</mn><mo separator="true">,</mo><mn>0.45</mn><mo separator="true">,</mo><mn>0.35</mn><mo stretchy="false">)</mo></math></td><td>是</td><td class="num">1.30</td><td class="num">0.2925</td></tr>
+  <tr><td><math><mo stretchy="false">(</mo><mn>0.05</mn><mo separator="true">,</mo><mn>0.90</mn><mo separator="true">,</mo><mn>0.05</mn><mo stretchy="false">)</mo></math></td><td>是</td><td class="num">0.20</td><td class="num">0.0075</td></tr>
+</tbody>
+</table>
+</div>
+<p>第一行的绝对误差是 <math><mn>0.40</mn><mo>+</mo><mn>0.55</mn><mo>+</mo><mn>0.35</mn><mo>=</mo><mn>1.30</mn></math>。半平方误差是 <math><mo stretchy="false">(</mo><msup><mn>0.40</mn><mn>2</mn></msup><mo>+</mo><msup><mn>0.55</mn><mn>2</mn></msup><mo>+</mo><msup><mn>0.35</mn><mn>2</mn></msup><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn><mo>=</mo><mn>0.2925</mn></math>。分类结果没变，分数却更接近目标了。</p>
+<p>这也解释了开头的问题。只关心当前十个样本分没分对时，两组结果同样好。若还关心输出与目标的距离，就仍有改进空间。继续训练能否改善新图片的识别，需要额外数据来回答。</p>
+
+<h2 id="s1-3"><span>1.3</span>跟着测试读日志</h2>
+<p><code>testSigmoidNeuralNetwork()</code> 创建网络，公共的 <code>test(NeuralNetwork nn)</code> 先调用 <code>check</code>，再逐行训练，最后重新调用 <code>check</code>。</p>
+<ul>
+<li><code>Predictions for 0-9</code> 的第一个数是模型对数字 0 的预测。若整行依次为 0 到 9，十个输入全猜对了。</li>
+<li><code>Total absolute error</code> 是十个样本各十项误差绝对值的总和。断言要求它小于 1，相当于每项绝对误差平均小于 0.01。</li>
+<li><code>epochs = 1000</code> 表示把十个样本遍历 1,000 次。这里每个样本都触发一次训练，共调用 10,000 次 <code>train</code>。另有两次评估，评估不更新参数。</li>
+</ul>
+<p>记录指标与决定更新方向的数学目标可以不同。<code>getCost</code> 汇报绝对误差，第 5 章会从训练实现推出它实际使用的半平方误差。把两者混同，会在推导第一步就得到错误的导数。</p>
+
+<h2 id="s1-4"><span>1.4</span>练习</h2>
+<ol>
+<li>若输入缺失中间的灯段信息，任何只依赖剩余六位的确定性分类器能同时识别 0 和 8 吗？</li>
+<li>假设全体样本绝对误差总和小于 1，能否仍有一个数字分错？反过来呢？</li>
+</ol>
+<details class="answers">
+<summary>参考解答</summary>
+<ol>
+<li>不能。删去 d 后两个输入逐位相同。同一函数对同一输入只能给出同一输出。增加训练轮数无法恢复丢失的信息。</li>
+<li>若真类分数为 <math><mi>a</mi></math>，错类分数为 <math><mi>b</mi><mo>≥</mo><mi>a</mi></math>，仅这两项误差就有 <math><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo stretchy="false">)</mo><mo>+</mo><mi>b</mi><mo>≥</mo><mn>1</mn></math>。因此通过断言意味着全部分类正确。反向推论不成立，表格第一行就是一个反例。</li>
+</ol>
+</details>
+</article>
+
+<nav class="pager" aria-label="章节导航">
+  <a href="index.html" rel="prev"><span>← 目录</span>全卷目录</a>
+  <a href="02-linear.html" rel="next"><span>下一章 →</span>一个神经元如何学会一条直线</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

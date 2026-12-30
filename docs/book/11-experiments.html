@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 11 章　怎样判断一次优化是否有效 · 用 Java 学神经网络</title>
+  <link rel="stylesheet" href="book.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header>
+  <a class="brand" href="index.html">用 Java 学神经网络</a>
+  <nav aria-label="相关资料"><a href="../../README.md">项目首页</a><a href="../experiments.md">实验记录</a></nav>
+</header>
+<div class="layout">
+<aside>
+  <a class="volume" href="index.html#contents">目录　第一卷 · 全连接网络</a>
+  <nav aria-label="页内目录">
+    <a href="#s11-1"><span>11.1</span>先判断问题发生在哪一步</a>
+    <a href="#s11-2"><span>11.2</span>学习率为什么会让训练震荡</a>
+    <a href="#s11-3"><span>11.3</span>跳过已分类正确的样本，省下了什么</a>
+    <a href="#s11-4"><span>11.4</span>区分训练、验证与测试</a>
+    <a href="#s11-5"><span>11.5</span>结课实验　比较两种更新策略</a>
+    <a href="#s11-6"><span>11.6</span>练习</a>
+    <a href="#review">全卷回顾</a>
+  </nav>
+</aside>
+<main id="main">
+<article>
+<div class="opening">
+  <div class="kicker">第 11 章</div>
+  <h1>怎样判断一次优化是否有效</h1>
+</div>
+<p class="lead">训练结果从 2/95 变成 95/95 很醒目。要把它变成可复用的经验，还要说明改变了什么、排除了哪些干扰、结果能推广到哪些数据。本章给出一套可以沿用到下一项实验的方法。</p>
+
+<h2 id="s11-1"><span>11.1</span>先判断问题发生在哪一步</h2>
+<div class="table-wrap">
+<table>
+<thead>
+  <tr><th scope="col">观察到的现象</th><th scope="col">先检查什么</th><th scope="col">可以做的最小实验</th></tr>
+</thead>
+<tbody>
+  <tr><td>训练前分数几乎都是 0 或 1</td><td>输入尺度、初始权重和偏置</td><td>按第 7 章测量每层的饱和比例和平均导数</td></tr>
+  <tr><td>一两个样本都学不会</td><td>标签对应、更新方向、激活导数</td><td>固定参数，在第 5 章的九参数网络上做有限差分</td></tr>
+  <tr><td>训练准确率升高，验证准确率停滞或下降</td><td>数据量、模型容量、训练过久、分布差异</td><td>固定家族划分，逐轮保存两条曲线，比较不同停止轮次</td></tr>
+  <tr><td>训练和验证都很低</td><td>特征是否丢失关键信息、人为压缩是否过度</td><td>比较两条不同高度的横线在裁剪前后能否区分</td></tr>
+  <tr><td>测试成绩异常高</td><td>样本重复、标签泄漏、测试集是否很单一</td><td>按来源分组，检查重复图片，换一组未参与开发的数据</td></tr>
+  <tr><td>每轮越来越快</td><td>每轮真正执行了几次反向传播</td><td>同时记录访问数、更新数和耗时</td></tr>
+</tbody>
+</table>
+</div>
+<p>表中的现象往往有多种解释。比如训练集准确率高于验证集，可能是过拟合，也可能是验证字体更难。需要通过改变一个条件来分辨。</p>
+
+<h2 id="s11-2"><span>11.2</span>学习率为什么会让训练震荡</h2>
+<p>把高维优化暂时缩成一个参数，设损失 <math><mi>L</mi><mo stretchy="false">(</mo><mi>w</mi><mo stretchy="false">)</mo><mo>=</mo><mi>λ</mi><mo stretchy="false">(</mo><mi>w</mi><mo>−</mo><msub><mi>w</mi><mo>∗</mo></msub><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mi mathvariant="normal">/</mi><mn>2</mn></math>，其中 <math><mi>λ</mi><mo>&gt;</mo><mn>0</mn></math> 表示曲线的陡峭程度。一次梯度下降之后，</p>
+<div class="equation">
+  <math display="block"><msub><mi>w</mi><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">w</mi></mrow></msub><mo>−</mo><msub><mi>w</mi><mo>∗</mo></msub><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>η</mi><mi>λ</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>w</mi><mo>−</mo><msub><mi>w</mi><mo>∗</mo></msub><mo stretchy="false">)</mo><mo>.</mo></math>
+</div>
+<p>只要这次偏差的绝对值小于上次，就在接近最小点。由 <math><mo stretchy="false">∣</mo><mn>1</mn><mo>−</mo><mi>η</mi><mi>λ</mi><mo stretchy="false">∣</mo><mo>&lt;</mo><mn>1</mn></math> 得到 <math><mn>0</mn><mo>&lt;</mo><mi>η</mi><mo>&lt;</mo><mn>2</mn><mi mathvariant="normal">/</mi><mi>λ</mi></math>。</p>
+<div class="table-wrap">
+<table>
+<thead>
+  <tr><th scope="col" class="num"><math><mi>η</mi><mi>λ</mi></math></th><th scope="col" class="num">每步剩余的偏差</th><th scope="col">行为</th></tr>
+</thead>
+<tbody>
+  <tr><td class="num">0.1</td><td class="num">原来的 0.9 倍</td><td>缓慢接近</td></tr>
+  <tr><td class="num">1</td><td class="num">0</td><td>这个二次函数一步命中最小点</td></tr>
+  <tr><td class="num">1.5</td><td class="num">原来的 −0.5 倍</td><td>在两侧交替接近</td></tr>
+  <tr><td class="num">2.1</td><td class="num">原来的 −1.1 倍</td><td>偏差越来越大</td></tr>
+</tbody>
+</table>
+</div>
+<p>真实神经网络在不同方向、不同位置的曲率会变化，每个样本给出的梯度也不同。上面的范围只对所设二次函数成立。它解释了为什么同一个学习率对某些方向太小，对另一些却太大。</p>
+<p><a href="../../src/main/java/com/luoxq/ann/app/FontRecognizer.java">FontRecognizer.train</a> 根据已完成的轮数 <math><mi>k</mi></math> 逐渐降低学习率，公式为</p>
+<div class="equation">
+  <math display="block"><msub><mi>η</mi><mi>k</mi></msub><mo>=</mo><mfrac><mn>0.5</mn><mrow><mn>1</mn><mo>+</mo><mn>0.15</mn><mi>k</mi></mrow></mfrac><mo>.</mo></math>
+</div>
+<p>第 1 轮使用 0.5，第 2 轮约为 0.434783，第 8 轮约为 0.243902。再次调用 <code>train</code> 会延续已训练的权重和轮数。要独立比较参数，应创建新实例。分两次训练和一次连续训练的打乱顺序也可能不同，因为每次调用会重新建立有序索引表。</p>
+
+<h2 id="s11-3"><span>11.3</span>跳过已分类正确的样本，省下了什么</h2>
+<p>设一轮有 <math><mi>N</mi></math> 个样本，其中 <math><mi>M</mi></math> 个在访问时分错。用 <math><mi>F</mi></math> 表示一次前向成本，用 <math><mi>B</mi></math> 表示反向及更新成本。忽略报告、打乱和输入转换的时间。</p>
+<ul>
+<li>每条都用 <code>train(input, expected)</code> 训练，约需 <math><mi>N</mi><mo stretchy="false">(</mo><mi>F</mi><mo>+</mo><mi>B</mi><mo stretchy="false">)</mo></math>。</li>
+<li>当前字体实现先分类，分类错时才调用上述训练方法。后者会再做一次前向计算，因此约需 <math><mi>N</mi><mi>F</mi><mo>+</mo><mi>M</mi><mo stretchy="false">(</mo><mi>F</mi><mo>+</mo><mi>B</mi><mo stretchy="false">)</mo></math>。</li>
+</ul>
+<p>若 <math><mi>F</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mi>B</mi><mo>=</mo><mn>3</mn></math>，第二种策略在 <math><mi>M</mi><mi mathvariant="normal">/</mi><mi>N</mi><mo>&lt;</mo><mn>0.75</mn></math> 时才有计算量优势。若几乎全部分错，额外判断反而更慢。更重要的是，刚好分对的样本即使分数很接近也会被跳过，更新的数学目标随之改变。</p>
+<p>一个值得验证的改进是复用已有的输出缓存。仅当预测错时，立刻用目标减去刚算出的输出，调用 <code>train(cost)</code>。这样可避免第二次前向。前提是这两次调用之间绝不插入其他样本。可用第 5 章的方法，比较两个初始状态相同的网络在一次更新后是否得到相同的所有参数。这是优化练习，当前项目仍按上一段描述运行。</p>
+
+<h2 id="s11-4"><span>11.4</span>区分训练、验证与测试</h2>
+<p>训练数据负责更新参数，验证数据用于选择学习率、层数和停止轮次，测试数据用于评估已经选定的方案。即使完全没有把测试样本传给 <code>train</code>，若不断依据测试结果挑选配置，也会让最终报告偏向这批数据。</p>
+<p><a href="../../src/test/java/com/luoxq/ann/app/GlyphClassifierTest.java">GlyphClassifierTest.compareConfigurations()</a> 展示了按字体家族划分验证集的做法。它从训练文件中的 37,905 个样本分出 2,850 个验证样本，剩余 35,055 个用于更新。四种网络和两种初始学习率组成八组配置，每组训练 12 轮，每四轮评估一次。</p>
+<p>下表摘取同一对照实验中初始学习率为 0.008 的记录。它们使用第 10 章的对照分类器。</p>
+<div class="table-wrap">
+<table>
+<thead>
+  <tr><th scope="col">隐藏层</th><th scope="col" class="num">第 4 轮验证准确率</th><th scope="col" class="num">第 8 轮</th><th scope="col" class="num">第 12 轮</th></tr>
+</thead>
+<tbody>
+  <tr><td>无</td><td class="num">95.789%</td><td class="num">96.737%</td><td class="num">96.877%</td></tr>
+  <tr><td>96</td><td class="num">96.491%</td><td class="num">98.070%</td><td class="num">98.000%</td></tr>
+  <tr><td>128、64</td><td class="num">96.421%</td><td class="num">97.930%</td><td class="num">98.035%</td></tr>
+  <tr><td>192</td><td class="num">96.667%</td><td class="num">98.316%</td><td class="num">98.140%</td></tr>
+</tbody>
+</table>
+</div>
+<p>192 单元网络第 8 轮认对 2,802 个，第 12 轮认对 2,797 个，差五个样本。可以把第 8 轮列为候选停止点，但一次结果不足以断定它在所有种子下最好。测试方法只打印各检查点，不会自动恢复当时的参数。若要实现早停，需要保存最佳检查点，并预先规定允许连续多少次验证没有改善。</p>
+<p>正式 Sigmoid 实验还要注意中心化。若要引入上述划分，必须<strong>先划分，再用 35,055 个训练样本计算均值</strong>。当前 <code>FontRecognizer.loadData()</code> 使用全部 37,905 条训练记录，适用于最终以 Verdana 评估的流程。直接借用它的全量均值做内部验证，会把验证集的分布信息带入训练。</p>
+
+<h2 id="s11-5"><span>11.5</span>结课实验　比较两种更新策略</h2>
+<p><strong>问题</strong>　对同一个 Sigmoid 网络，每条样本都训练与只更新错误样本，哪一种更快达到可接受的验证准确率？</p>
+<ol>
+<li>按家族固定训练和验证记录。先确认没有重复样本跨组。最终测试数据先放在一边。</li>
+<li>为每组随机种子准备两份相同的初始权重、偏置和逐轮样本顺序。项目的 <code>Math.rand</code> 是共享随机源。应固定数据与顺序，避免另一个实验先消耗随机数。</li>
+<li>只改更新条件。使用相同的特征、训练子集均值、学习率计划和总轮数。预先选定达标阈值，例如 95% 验证准确率。未达标也保留记录。</li>
+<li>至少记录每轮访问数、实际更新数、纯训练时间、验证时间和准确率。使用多组配对种子，报告每组差值及其平均值。若一组比较的是每轮成本，另一组比较达到阈值所需的总时间，应分别列出。</li>
+<li>配置确定后再做独立评估。开发中已反复查看过 Verdana 的结果。严谨的后续比较需要额外保留之前没有用于选择配置的字体家族。</li>
+</ol>
+<p>以下是记录表格式，空项留给读者实验，不是实测结果。</p>
+<div class="table-wrap">
+<table>
+<thead>
+  <tr><th scope="col">种子</th><th scope="col">策略</th><th scope="col" class="num">轮次</th><th scope="col" class="num">访问数</th><th scope="col" class="num">更新数</th><th scope="col" class="num">训练秒数</th><th scope="col">验证正确数 / 总数</th></tr>
+</thead>
+<tbody>
+  <tr><td>0</td><td>全量更新</td><td class="num">1</td><td class="num">35,055</td><td class="num">35,055</td><td class="num">待测</td><td>待测</td></tr>
+  <tr><td>0</td><td>仅错误样本</td><td class="num">1</td><td class="num">35,055</td><td class="num">待测</td><td class="num">待测</td><td>待测</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="s11-6"><span>11.6</span>练习</h2>
+<ol>
+<li>若 <math><mi>F</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mi>B</mi><mo>=</mo><mn>3</mn></math>，一轮中一半样本被误分类，两种方案各需多少单位成本？</li>
+<li>每轮末尾报告的准确率为 90%，是否可以直接写下更新比例为 10%？</li>
+<li>若某个改动将 95/95 保持不变，但明显减少了运行时间，可以得到什么结论？</li>
+</ol>
+<details class="answers">
+<summary>参考解答</summary>
+<ol>
+<li>全量更新为 <math><mn>4</mn><mi>N</mi></math>，当前仅错误样本更新为 <math><mi>N</mi><mo>+</mo><mn>0.5</mn><mi>N</mi><mo>×</mo><mn>4</mn><mo>=</mo><mn>3</mn><mi>N</mi></math>，在这个简化模型中节省 25%。</li>
+<li>不能。训练中每次预测所用的权重不断变化，轮末评估只看最终权重。</li>
+<li>在固定环境、多次重复且计时范围相同时，可以说该任务的耗时下降。对这 95 个样本，准确率已无法再提高。判断更广泛的识别能力应换用更有区分度的独立数据。</li>
+</ol>
+</details>
+
+<h2 id="review">全卷回顾</h2>
+<p>从最初的七个开关到 784 个像素，都可以沿着四个问题读懂一次训练。数据如何编码？预测怎样算出？误差如何逐层传回？最后用哪些独立样本验证？遇到异常时，可以先手算一个样本，再检查数值梯度和信号尺度，最后才扩大训练规模。</p>
+<p>本卷把输入展开成定长向量。第 9 章中，字形的局部结构和位置要靠人工提取。后续研究图像时，一个自然的问题是怎样让模型在不同位置复用局部计算。研究序列时，则需要考虑不同位置之间的关系怎样随输入改变。这些问题留给后续的卷积神经网络和 Transformer 章节。</p>
+</article>
+
+<nav class="pager" aria-label="章节导航">
+  <a href="10-classification.html" rel="prev"><span>← 上一章</span>ReLU、Softmax 与交叉熵</a>
+  <a href="index.html" rel="contents"><span>返回目录 ↑</span>全卷目录</a>
+</nav>
+</main>
+</div>
+</body>
+</html>
